@@ -1,4 +1,4 @@
-# ZephyCube Ores 1.7.2
+# ZephyCube Ores 1.7.3
 
 ## Features (switches)
 `/zc:oresmodules` opens a menu with one switch each (from the console it lists them); `/zc:oresmodules <switch> on|off` also works. Saved in the world.
@@ -11,7 +11,7 @@
 | 2x ore drops: Overworld | `drops_overworld` | on | Ores broken by a player in the Overworld (and the End) drop twice (not with Silk Touch, not in creative, max 8 item entities copied per ore) |
 | 2x ore drops: Nether | `drops_nether` | on | The same in the Nether |
 | 2x ore drops: ancient debris | `drops_debris` | on | Ancient debris broken by a player drops twice (with or without Silk Touch, since debris always drops itself; not in creative). Only debris the world generated counts: debris a player placed is remembered (world properties `wo:pd:*`) and never doubles, so placing and mining it again is not a dupe. A piston moving placed debris keeps it marked. Works with AutoSmelt (both pieces become netherite scrap) and with hammers |
-| AutoSmelt | `autosmelt` | on | Ore and sand drops are smelted automatically for players who have it on (default on); `/zc:as`, the config item, lore on pickaxes and shovels |
+| AutoSmelt | `autosmelt` | on | Ore, sand, red sand and clay drops are smelted automatically for players who have it on (default on); `/zc:as`, the config item, lore on pickaxes and shovels |
 
 Worlds from 1.5.0 to 1.7.0 keep their settings (`drops_debris` starts on): the old `veins` and `double_drops` switches and the dimension switches are moved over once, with the same effect.
 

@@ -26,7 +26,7 @@ system.run(() => {
     const veins = !mods.includes("veins"), drops = !mods.includes("double_drops");
     const state = {
       ores_overworld: veins && d.veinsOverworld, ores_nether: veins && d.veinsNether, debris_nether: veins && d.debrisNether,
-      drops_overworld: drops && d.dropsOverworld, drops_nether: drops && d.dropsNether, autosmelt: !mods.includes("autosmelt"),
+      drops_overworld: drops && d.dropsOverworld, drops_nether: drops && d.dropsNether, drops_debris: drops, autosmelt: !mods.includes("autosmelt"),
     };
     // modules.js format: keys that are off (default-on switches), "+key" for default-off switches that are on
     const out = SWITCHES.flatMap((s) => (s.defaultOff ? (state[s.key] ? ["+" + s.key] : []) : (state[s.key] ? [] : [s.key])));
