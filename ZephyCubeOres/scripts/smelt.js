@@ -22,7 +22,8 @@ const smeltableOres = [
 ];
 const smeltableBlocks = [
     "minecraft:sand",
-    "minecraft:clay_ball"
+    "minecraft:red_sand",
+    "minecraft:clay" // the clay block drops clay balls, which smelt into bricks
 ];
 const smeltingBlocks = {
     "minecraft:raw_copper": "minecraft:copper_ingot",
@@ -30,8 +31,13 @@ const smeltingBlocks = {
     "minecraft:raw_gold": "minecraft:gold_ingot",
     "minecraft:ancient_debris": "minecraft:netherite_scrap",
     "minecraft:sand": "minecraft:glass",
-    "minecraft:clay": "minecraft:brick"
+    "minecraft:red_sand": "minecraft:glass",
+    "minecraft:clay_ball": "minecraft:brick"
 }
+// main.js (2x drops) listens here: when a smelted item replaces an item entity, the new entity must keep the old one's
+// "already handled" state, or it would be doubled again (4x drops) or a stack that was lying there would be doubled.
+const smeltListeners = [];
+export function onSmelted(fn) { smeltListeners.push(fn); }
 const delayedSmeltAttempts = 40;
 const delayedSmeltTickStep = 2;
 
@@ -42,32 +48,39 @@ function smeltNearbyDrops(player, dimension, location, maxDistance) {
         maxDistance
     });
     for (const itemEntity of nearbyItem) {
-        const itemComponent = itemEntity.getComponent(EntityComponentTypes.Item);
-        if (!itemComponent)
-            continue;
-        const typeId = itemComponent.itemStack.typeId;
-        const smeltedTypeId = smeltingBlocks[typeId];
-        if (!smeltedTypeId)
-            continue;
-        const smeltedItem = new ItemStack(smeltedTypeId, itemComponent.itemStack.amount);
-        const itemLoc = itemEntity.location;
-        itemEntity.remove();
-        dimension.spawnItem(smeltedItem, itemLoc);
-        dimension.playSound("fire.fire", itemLoc, { volume: 0.5, pitch: 1.0 });
-        if (isParticleEnabled(player)) {
-            dimension.spawnParticle("minecraft:lava_particle", itemLoc);
-        }
-        dimension.spawnEntity("minecraft:xp_orb", itemLoc);
+        try {
+            if (!itemEntity.isValid)
+                continue;
+            const itemComponent = itemEntity.getComponent(EntityComponentTypes.Item);
+            if (!itemComponent)
+                continue;
+            const typeId = itemComponent.itemStack.typeId;
+            const smeltedTypeId = smeltingBlocks[typeId];
+            if (!smeltedTypeId)
+                continue;
+            const smeltedItem = new ItemStack(smeltedTypeId, itemComponent.itemStack.amount);
+            const itemLoc = itemEntity.location;
+            const oldId = itemEntity.id;
+            itemEntity.remove();
+            const spawned = dimension.spawnItem(smeltedItem, itemLoc);
+            if (spawned) for (const fn of smeltListeners) { try { fn(oldId, spawned.id); } catch { } }
+            dimension.playSound("fire.fire", itemLoc, { volume: 0.5, pitch: 1.0 });
+            if (isParticleEnabled(player)) {
+                dimension.spawnParticle("minecraft:lava_particle", itemLoc);
+            }
+            dimension.spawnEntity("minecraft:xp_orb", itemLoc);
+        } catch { }
     }
 }
 function scheduleDelayedSmelt(player, dimension, location, maxDistance) {
     for (let attempt = 1; attempt <= delayedSmeltAttempts; attempt++) {
         system.runTimeout(() => {
-            if (typeof player.isValid === "function" && !player.isValid())
-                return;
-            if (!isSmeltEnabled(player))
-                return;
-            smeltNearbyDrops(player, dimension, location, maxDistance);
+            try {
+                // isValid is a property in @minecraft/server 2.x (the old check called it as a function and never stopped)
+                if (!player.isValid || !on("autosmelt") || !isSmeltEnabled(player))
+                    return;
+                smeltNearbyDrops(player, dimension, location, maxDistance);
+            } catch { }
         }, attempt * delayedSmeltTickStep);
     }
 }
@@ -198,8 +211,11 @@ world.afterEvents.playerBreakBlock.subscribe((event) => {
     }
     const playerPos = player.location;
     const blockPos = block.location;
-    const inventory = player.getComponent(EntityComponentTypes.Inventory);
-    const heldItem = inventory.container.getItem(player.selectedSlotIndex);
+    // the tool as it was when the block broke (a pickaxe that broke on this block is gone from the hand afterwards)
+    let heldItem = event.itemStackBeforeBreak;
+    if (!heldItem) {
+        try { heldItem = player.getComponent(EntityComponentTypes.Inventory).container.getItem(player.selectedSlotIndex); } catch { }
+    }
     const toolMode = getToolMode(player);
     // Check tool type based on block type and tool mode
     if (isOre) {
@@ -315,7 +331,7 @@ export function smeltAfterHammer(player, dimension, location, blockIds) {
         return;
     for (const delay of [1, 3, 8]) {
         system.runTimeout(() => {
-            try { if (player.isValid) smeltNearbyDrops(player, dimension, location, 3); } catch { }
+            try { if (player.isValid) smeltNearbyDrops(player, dimension, { x: location.x + 0.5, y: location.y + 0.5, z: location.z + 0.5 }, 3); } catch { }
         }, delay);
     }
 }

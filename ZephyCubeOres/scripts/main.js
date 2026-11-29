@@ -1,7 +1,7 @@
 import "./style.js";
 import './smelt.js'; // AutoSmelt (based on Simple AutoSmelt by Rezn1r, MIT), merged into this pack
 import { world, system } from '@minecraft/server';
-import { smeltAfterHammer } from './smelt.js';
+import { smeltAfterHammer, onSmelted } from './smelt.js';
 import { on, appliesIn } from './features.js';
 
 // ZephyCube Ores: adds extra ore veins (about double the vanilla amount) to chunks the first time a player is near
@@ -227,11 +227,27 @@ world.afterEvents.pistonActivate.subscribe((ev) => {
 });
 function dropsFor(typeId) {
   if (!typeId.startsWith("minecraft:")) return null;
-  const base = typeId.slice(10).replace(/^deepslate_/, "");
+  // deepslate_x_ore -> x_ore; lit_deepslate_redstone_ore (deepslate redstone ore while it glows) -> lit_redstone_ore
+  const base = typeId.slice(10).replace(/^(lit_)?deepslate_/, "$1");
   return DROPS[base] ?? null;
 }
-const doubled = new Set();          // entity ids already handled (originals and copies)
+const doubled = new Map();          // entity id -> tick, for entities already handled (originals and copies)
 const snapshots = new Map();        // "dim:x,y,z" -> { ids:Set, tick }
+const live = new Set();             // snapshots still in use (from just before the break until the last copy pass)
+const SNAP_RADIUS = 6;              // items lying this close before the break are never doubled (wider than COPY_RADIUS,
+const COPY_RADIUS = 3;              // so a stack rolling or floating in during the next ticks does not count as a drop)
+const HAMMER_COPY_RADIUS = 2;       // hammer blocks: the hammer pack lists items within 4 of the middle block as "before"
+const LIVE_TICKS = 12;
+// AutoSmelt replaces an item entity with a new one. The new one keeps the old one's state: already doubled, or lying
+// there before the break. Without this, a smelted drop was doubled again (4x ingots with hammers) and a stack of raw
+// ore lying next to the ore was smelted into a "new" stack and copied.
+onSmelted((oldId, newId) => {
+  if (doubled.has(oldId)) doubled.set(newId, system.currentTick);
+  for (const snap of live) if (snap.ids.has(oldId)) snap.ids.add(newId);
+});
+function pruneLive() {
+  for (const snap of live) if (system.currentTick - snap.tick > LIVE_TICKS + 40) live.delete(snap);
+}
 
 function nearItems(dim, loc, r) {
   try { return dim.getEntities({ type: "minecraft:item", location: { x: loc.x + 0.5, y: loc.y + 0.5, z: loc.z + 0.5 }, maxDistance: r }); }
@@ -240,7 +256,7 @@ function nearItems(dim, loc, r) {
 const bkey = (dim, l) => `${dim.id}:${l.x},${l.y},${l.z}`;
 
 function hasSilk(item) {
-  try { return !!item?.getComponent("minecraft:enchantable")?.getEnchantments().some(e => e.type.id === "silk_touch"); }
+  try { return !!item?.getComponent("minecraft:enchantable")?.getEnchantments().some(e => e.type.id.replace("minecraft:", "") === "silk_touch"); }
   catch { return false; }
 }
 function creative(p) {
@@ -253,27 +269,31 @@ world.beforeEvents.playerBreakBlock.subscribe((ev) => {
     const id = ev.block.typeId;
     if (!dropsFor(id) || !doubleOn(id, ev.block.dimension.id)) return;
     const ids = new Set();
-    for (const e of nearItems(ev.block.dimension, ev.block.location, 3)) ids.add(e.id);
-    snapshots.set(bkey(ev.block.dimension, ev.block.location), { ids, tick: system.currentTick });
+    for (const e of nearItems(ev.block.dimension, ev.block.location, SNAP_RADIUS)) ids.add(e.id);
+    const snap = { ids, tick: system.currentTick };
+    snapshots.set(bkey(ev.block.dimension, ev.block.location), snap);
+    live.add(snap);
     if (snapshots.size > 200) for (const [k, v] of snapshots) if (system.currentTick - v.tick > 40) snapshots.delete(k);
+    if (live.size > 200) pruneLive();
   } catch { }
 });
 
-function copyDrops(dim, loc, wanted, snap, budget) {
+function copyDrops(dim, loc, wanted, snap, budget, radius = COPY_RADIUS) {
   let n = 0;
-  for (const e of nearItems(dim, loc, 3)) {
+  for (const e of nearItems(dim, loc, radius)) {
     if (n >= budget) break;
     try {
       if (!e.isValid || doubled.has(e.id) || snap.ids.has(e.id)) continue;
       const st = e.getComponent("minecraft:item")?.itemStack;
       if (!st || !wanted.includes(st.typeId.replace("minecraft:", ""))) continue;
-      doubled.add(e.id);
+      doubled.set(e.id, system.currentTick);
       const copy = dim.spawnItem(st.clone(), e.location);
-      if (copy) doubled.add(copy.id);
+      if (copy) doubled.set(copy.id, system.currentTick);
       n++;
     } catch { }
   }
-  if (doubled.size > 5000) doubled.clear();
+  // forget old entries only (clearing everything could let a copy made a few ticks ago be copied again)
+  if (doubled.size > 5000) for (const [id, t] of doubled) if (system.currentTick - t > 200) doubled.delete(id);
   return n;
 }
 
@@ -284,12 +304,15 @@ world.afterEvents.playerBreakBlock.subscribe((ev) => {
     const wanted = dropsFor(brokenId);
     if (!wanted) return;
     const dim = ev.block.dimension, loc = ev.block.location, k = bkey(dim, loc);
-    const snap = snapshots.get(k) ?? { ids: new Set() };
+    const snap = snapshots.get(k);
     snapshots.delete(k);
-    if (brokenId === DEBRIS && isPlaced(dim.id, loc)) { setPlaced(dim.id, loc, false); return; } // placed by a player
+    if (brokenId === DEBRIS && isPlaced(dim.id, loc)) { setPlaced(dim.id, loc, false); if (snap) live.delete(snap); return; } // placed by a player
+    // no snapshot: the break was not checked before it happened, so the items lying there are unknown; do not guess
+    if (!snap) return;
+    system.runTimeout(() => live.delete(snap), LIVE_TICKS);
     if (!doubleOn(brokenId, dim.id)) return;
     // Silk Touch is skipped for ores (it would double the ore block); debris drops itself with or without it
-    if (creative(ev.player) || (brokenId !== DEBRIS && hasSilk(ev.itemStackAfterBreak))) return;
+    if (creative(ev.player) || (brokenId !== DEBRIS && (hasSilk(ev.itemStackBeforeBreak) || hasSilk(ev.itemStackAfterBreak)))) return;
     let left = CONFIG.maxDoubledPerBreak;
     // drops can appear a tick or two after the break event (and AutoSmelt swaps them later), so look three times
     left -= copyDrops(dim, loc, wanted, snap, left);
@@ -315,7 +338,9 @@ system.afterEvents.scriptEventReceive.subscribe((ev) => {
     for (const b of m.blocks) { cx += b.x; cy += b.y; cz += b.z; }
     const center = { x: Math.floor(cx / m.blocks.length), y: Math.floor(cy / m.blocks.length), z: Math.floor(cz / m.blocks.length) };
     if (CONFIG.doubleDrops && !creative(player)) {
-      const snap = { ids: new Set(Array.isArray(m.before) ? m.before : []) };
+      const snap = { ids: new Set(Array.isArray(m.before) ? m.before : []), tick: system.currentTick };
+      live.add(snap);
+      system.runTimeout(() => live.delete(snap), LIVE_TICKS);
       for (const b of m.blocks) {
         const id = String(b.id);
         const wanted = dropsFor(id);
@@ -324,8 +349,8 @@ system.afterEvents.scriptEventReceive.subscribe((ev) => {
         if (id === DEBRIS && isPlaced(m.d, loc)) { setPlaced(m.d, loc, false); continue; }
         if (!doubleOn(id, m.d) || (m.silk && id !== DEBRIS)) continue;
         let left = CONFIG.maxDoubledPerBreak;
-        left -= copyDrops(dim, loc, wanted, snap, left);
-        system.runTimeout(() => { if (left > 0) left -= copyDrops(dim, loc, wanted, snap, left); }, 2);
+        left -= copyDrops(dim, loc, wanted, snap, left, HAMMER_COPY_RADIUS);
+        system.runTimeout(() => { if (left > 0) left -= copyDrops(dim, loc, wanted, snap, left, HAMMER_COPY_RADIUS); }, 2);
       }
     }
     smeltAfterHammer(player, dim, center, m.blocks.map((b) => String(b.id)));
