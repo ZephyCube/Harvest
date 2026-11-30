@@ -1,9 +1,9 @@
-// ZephyCube Ores Hammers: Simple Hammers (by Salas, v2.2.1) as an optional pack next to ZephyCube Ores.
+// Harvest Hammers: Simple Hammers (by Salas, v2.2.1) as an optional pack next to Harvest.
 // A hammer breaks the 3x3x1 area around the block it mines, on the side the player is facing.
 // On or off = add or remove this pack (a script cannot remove recipes, so it is a pack of its own).
 // Changes from the original: works in creative too (no durability loss and no drops there), and the mined face is read
 // from the stable entityHitBlock event instead of the beta playerStartBreakingBlock event.
-// After breaking the 8 extra blocks it sends the script event "zc:hammer_mined" so ZephyCube Ores gives those blocks
+// After breaking the 8 extra blocks it sends the script event "zc:hammer_mined" so Harvest gives those blocks
 // double drops and AutoSmelt too (the middle block gets them the normal way):
 //   { p: player id, d: dimension id, silk, blocks: [{ x, y, z, id }], before: [item entity ids that were already there] }
 import { world, system, ItemComponentTypes, GameMode } from "@minecraft/server";
@@ -62,7 +62,7 @@ system.beforeEvents.startup.subscribe((init) => {
         if (!creative) item = wear(player, item); // the mined block itself
         const dim = block.dimension;
         const broken = [];
-        // item entities already lying around, so ZephyCube Ores does not double them
+        // item entities already lying around, so Harvest does not double them
         let before = [];
         if (!creative) { try { before = dim.getEntities({ type: "minecraft:item", location: block.center(), maxDistance: 4 }).map((e) => e.id); } catch { } }
         for (const [x, y, z] of offsets) {

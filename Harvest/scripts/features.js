@@ -1,8 +1,8 @@
 import { world, system } from "@minecraft/server";
 import { defineModules } from "./modules.js";
 
-// The Ores switches. /zc:oresmodules opens a menu with one switch each; /zc:oresmodules <key> on|off also works.
-// Saved in the world property wo:modules.
+// The Harvest switches. /zc:harvest opens a menu with one switch each; /zc:harvest <key> on|off also works
+// (/zc:oresmodules, the name from before 1.8.0, still works). Saved in the world property wo:modules.
 const SWITCHES = [
   { key: "ores_overworld", name: "2x ores: Overworld", label: "extra coal, iron, copper, gold, redstone, lapis and diamond veins in chunks near players" },
   { key: "ores_nether", name: "2x ores: Nether", label: "extra Nether quartz and Nether gold veins in chunks near players", defaultOff: true },
@@ -11,6 +11,8 @@ const SWITCHES = [
   { key: "drops_nether", name: "2x ore drops: Nether", label: "ores broken in the Nether drop twice" },
   { key: "drops_debris", name: "2x ore drops: ancient debris", label: "ancient debris drops twice (only debris the world generated: debris a player placed never doubles)" },
   { key: "autosmelt", name: "AutoSmelt", label: "smelts ore and sand drops automatically (/zc:as, config item, lore)" },
+  { key: "vein_miner", name: "Vein Miner", label: "sneak while mining an ore with a pickaxe to mine the whole vein (/zc:vm)" },
+  { key: "tree_capitator", name: "Tree Capitator", label: "chopping a log of a natural tree with an axe fells the whole tree; sneak to chop one log (/zc:tc)" },
 ];
 
 // One-time move from the 1.5.0-1.7.0 settings: the "veins" and "double_drops" switches plus the dimension switches
@@ -29,13 +31,14 @@ system.run(() => {
       drops_overworld: drops && d.dropsOverworld, drops_nether: drops && d.dropsNether, drops_debris: drops, autosmelt: !mods.includes("autosmelt"),
     };
     // modules.js format: keys that are off (default-on switches), "+key" for default-off switches that are on
-    const out = SWITCHES.flatMap((s) => (s.defaultOff ? (state[s.key] ? ["+" + s.key] : []) : (state[s.key] ? [] : [s.key])));
+    // switches added later (vein_miner, tree_capitator) keep their default
+    const out = SWITCHES.flatMap((s) => { const v = state[s.key] ?? !s.defaultOff; return s.defaultOff ? (v ? ["+" + s.key] : []) : (v ? [] : [s.key]); });
     world.setDynamicProperty("wo:modules", JSON.stringify(out));
     world.setDynamicProperty("wo:dims", undefined);
   } catch { }
 });
 
-export const on = defineModules("wo", "zc:oresmodules", "Ores", SWITCHES);
+export const on = defineModules("wo", "zc:harvest", "Harvest", SWITCHES, [], ["zc:oresmodules"]);
 
 // true when the feature ("veins", "debris" or "drops") is on in that dimension
 export function appliesIn(feature, dimId) {

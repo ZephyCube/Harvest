@@ -32,12 +32,16 @@ jobs:
           REBUILD: ${{ inputs.rebuild || false }}
         run: |
           set -euo pipefail
-          PACK=ZephyCubeOres
-          LEGACY= # the pack folder's old name; commits from before the rename are built under the new name
+          PACK=Harvest
+          LEGACY=ZephyCubeOres # the pack folders' old name (before 1.8.0); older commits are built under the new name
           # Builds the release files of commit $1 for tag $2 into build/ and lists them in FILES.
           build() {
             rm -rf build && mkdir -p build/src && git archive "$1" | tar -x -C build/src
-            if [ -n "$LEGACY" ] && [ ! -d "build/src/$PACK" ] && [ -d "build/src/$LEGACY" ]; then mv "build/src/$LEGACY" "build/src/$PACK"; fi
+            if [ -n "$LEGACY" ] && [ ! -d "build/src/$PACK" ] && [ -d "build/src/$LEGACY" ]; then
+              for sfx in "" -RP -Hammers -AntiXray; do
+                if [ -d "build/src/$LEGACY$sfx" ]; then mv "build/src/$LEGACY$sfx" "build/src/$PACK$sfx"; fi
+              done
+            fi
             local name="$PACK-$2"
             # Zip: every pack folder. One .mcaddon per pack: BP, RP and the optional Hammers and AntiXray packs.
             (cd build/src && zip -qr "../$name.zip" "$PACK" $(ls -d "$PACK-RP" "$PACK-AntiXray" "$PACK-Hammers" 2>/dev/null))
