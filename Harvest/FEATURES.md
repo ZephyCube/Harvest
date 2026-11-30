@@ -1,7 +1,7 @@
-# ZephyCube Ores 1.7.3
+# Harvest 1.8.0
 
 ## Features (switches)
-`/zc:oresmodules` opens a menu with one switch each (from the console it lists them); `/zc:oresmodules <switch> on|off` also works. Saved in the world.
+`/zc:harvest` opens a menu with one switch each (from the console it lists them); `/zc:harvest <switch> on|off` also works. Saved in the world.
 
 | Menu name | Switch | Default | What it does |
 | --- | --- | --- | --- |
@@ -12,19 +12,23 @@
 | 2x ore drops: Nether | `drops_nether` | on | The same in the Nether |
 | 2x ore drops: ancient debris | `drops_debris` | on | Ancient debris broken by a player drops twice (with or without Silk Touch, since debris always drops itself; not in creative). Only debris the world generated counts: debris a player placed is remembered (world properties `wo:pd:*`) and never doubles, so placing and mining it again is not a dupe. A piston moving placed debris keeps it marked. Works with AutoSmelt (both pieces become netherite scrap) and with hammers |
 | AutoSmelt | `autosmelt` | on | Ore, sand, red sand and clay drops are smelted automatically for players who have it on (default on); `/zc:as`, the config item, lore on pickaxes and shovels |
+| Vein Miner | `vein_miner` | on | Sneak while mining an ore with a pickaxe that can harvest it, and the connected ores of the same kind break too (up to 64; stone and deepslate variants count as one kind). Silk Touch, Fortune and Unbreaking work and every block costs durability. The extra ores get 2x drops and AutoSmelt like a normal break. Each player can turn it off for themselves with `/zc:vm` |
+| Tree Capitator | `tree_capitator` | on | Chopping a log with an axe fells the logs of the same kind connected to it, at or above it (up to 192, within 8 blocks sideways). Only natural trees: the logs must touch leaves the world grew, so builds made of logs are safe. Sneak to chop one log only. Every log costs durability. Each player can turn it off for themselves with `/zc:tc` |
+
+Harvest was called ZephyCube Ores before 1.8.0. The pack ids did not change, so updating keeps every setting and saved chunk, and `/zc:oresmodules` still works as the old name of `/zc:harvest`.
 
 Worlds from 1.5.0 to 1.7.0 keep their settings (`drops_debris` starts on): the old `veins` and `double_drops` switches and the dimension switches are moved over once, with the same effect.
 
 ## Hammers (optional pack)
-`ZephyCubeOres-Hammers` is Simple Hammers by Salas: stone, copper, iron, golden, diamond and netherite hammers (crafted like pickaxes with a full top row) that break the 3x3x1 area around the mined block, facing the player.
+`Harvest-Hammers` is Simple Hammers by Salas: stone, copper, iron, golden, diamond and netherite hammers (crafted like pickaxes with a full top row) that break the 3x3x1 area around the mined block, facing the player.
 * Silk Touch, Fortune and Unbreaking work. Works in creative too (no wear, no drops).
-* All 9 blocks get 2x ore drops and AutoSmelt like a pickaxe break (the hammer pack reports the extra 8 blocks to Ores with the script event `zc:hammer_mined`). AutoSmelt counts a hammer as a pickaxe.
-* On or off: add the pack to the world to have hammers; remove it and the hammers and their recipes are gone (a script cannot remove a recipe, so they are a pack of their own). It needs the Ores resource pack for its textures and names.
+* All 9 blocks get 2x ore drops and AutoSmelt like a pickaxe break (the hammer pack reports the extra 8 blocks to Harvest with the script event `zc:hammer_mined`). AutoSmelt counts a hammer as a pickaxe.
+* On or off: add the pack to the world to have hammers; remove it and the hammers and their recipes are gone (a script cannot remove a recipe, so they are a pack of their own). It needs the Harvest resource pack for its textures and names.
 
 ## Anti-Xray (optional resource pack)
-`ZephyCubeOres-AntiXray` forces stone, deepslate, netherrack, ores, dirt, sand, gravel, logs and other natural blocks to render as solid blocks, so X-ray resource packs cannot see through them. Based on Anti Xray by PPYGaming (stairs, slabs, walls, moss carpet and sulfur spikes are left out because they would render as full blocks).
+`Harvest-AntiXray` forces stone, deepslate, netherrack, ores, dirt, sand, gravel, logs and other natural blocks to render as solid blocks, so X-ray resource packs cannot see through them. Based on Anti Xray by PPYGaming (stairs, slabs, walls, moss carpet and sulfur spikes are left out because they would render as full blocks).
 
-It is a resource pack, so the server cannot switch it on or off with a command: add the pack to the world to turn Anti-Xray on, remove it to turn it off. It does not need the other Ores packs.
+It is a resource pack, so the server cannot switch it on or off with a command: add the pack to the world to turn Anti-Xray on, remove it to turn it off. It does not need the other Harvest packs.
 
 ## Turn AutoSmelt on or off (players)
 * `/zc:as` toggles it. `/zc:as on`, `/zc:as off`, `/zc:as status`. Everyone can use it. (`/as` may work too if no other pack has that command.)
@@ -39,7 +43,9 @@ It is a resource pack, so the server cannot switch it on or off with a command: 
 | Command | Who | Use |
 | --- | --- | --- |
 | `/zc:as [on\|off\|status]` | everyone | Your AutoSmelt on or off |
-| `/zc:oresmodules [switch] [on\|off]` | operators | Open the switches menu, or turn one switch on or off |
+| `/zc:vm [on\|off\|status]` | everyone | Your Vein Miner on or off |
+| `/zc:tc [on\|off\|status]` | everyone | Your Tree Capitator on or off |
+| `/zc:harvest [switch] [on\|off]` (old name `/zc:oresmodules`) | operators | Open the switches menu, or turn one switch on or off |
 
 ## Tags
 | Tag | Effect |
@@ -48,7 +54,7 @@ It is a resource pack, so the server cannot switch it on or off with a command: 
 | `sas_on` | Set while AutoSmelt is on for the player (the vein miner in BedrockEssentials reads it) |
 
 ## Storage
-World properties `wo:r:<rx>:<rz>`, `wo:rn:<rx>:<rz>` and `wo:rd:<rx>:<rz>` (done chunks: Overworld, Nether, ancient debris; each switch has its own list, so turning one on later still tops up old land), `wo:modules` (switches), `wo:pd:<dim>:<rx>:<rz>` (ancient debris placed by players); per-player properties `sas:*`.
+World properties `wo:r:<rx>:<rz>`, `wo:rn:<rx>:<rz>` and `wo:rd:<rx>:<rz>` (done chunks: Overworld, Nether, ancient debris; each switch has its own list, so turning one on later still tops up old land), `wo:modules` (switches), `wo:pd:<dim>:<rx>:<rz>` (ancient debris placed by players); per-player properties `sas:*` (AutoSmelt), `hv:vein_miner` and `hv:tree_capitator` (set to false when a player turned that feature off).
 
 ## License
 AutoSmelt is based on Simple AutoSmelt by Rezn1r (MIT). The notice is kept in `scripts/smelt.js`.

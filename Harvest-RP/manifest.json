@@ -1,12 +1,12 @@
 {
   "format_version": 2,
   "header": {
-    "name": "ZephyCube Ores RP",
-    "description": "v1.7.0",
+    "name": "Harvest RP",
+    "description": "v1.8.0",
     "uuid": "2aa8ffbf-dd2c-513e-a02c-40623d33e95c",
     "version": [
       1,
-      7,
+      8,
       0
     ],
     "min_engine_version": [
@@ -20,10 +20,10 @@
       "type": "resources",
       "uuid": "4ea77abc-7af8-532e-92de-8487e44cb8d5",
       "version": [
-        1,
-        7,
-        0
-      ]
+      1,
+      8,
+      0
+    ]
     }
   ]
 }

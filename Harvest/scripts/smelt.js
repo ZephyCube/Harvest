@@ -1,5 +1,5 @@
-// AutoSmelt, part of ZephyCube Ores. Based on Simple AutoSmelt by Rezn1r (https://mcpedl.com/simple-autosmelt/), MIT license.
-// ZephyCube Ores 1.4.0: adds /zc:as and a default of "on"; module "autosmelt" turns it all off.
+// AutoSmelt, part of Harvest (was ZephyCube Ores). Based on Simple AutoSmelt by Rezn1r (https://mcpedl.com/simple-autosmelt/), MIT license.
+// 1.4.0: adds /zc:as and a default of "on"; module "autosmelt" turns it all off.
 import { world, system, ItemStack, EntityComponentTypes, CommandPermissionLevel, CustomCommandStatus, CustomCommandParamType } from "@minecraft/server";
 import { ModalFormData } from "@minecraft/server-ui";
 import { on } from "./features.js";
@@ -220,7 +220,7 @@ world.afterEvents.playerBreakBlock.subscribe((event) => {
     // Check tool type based on block type and tool mode
     if (isOre) {
         if (!heldItem || !(heldItem.typeId.endsWith("_pickaxe") || heldItem.typeId.endsWith("_hammer")))
-            return; // hammers (ZephyCube Ores Hammers) count as pickaxes
+            return; // hammers (Harvest Hammers) count as pickaxes
         if (toolMode === "shovel")
             return; // pickaxe disabled
     }
@@ -316,8 +316,9 @@ system.beforeEvents.startup.subscribe((init) => {
     }, run);
 });
 
-// Called by main.js for the 8 extra blocks a hammer (ZephyCube Ores Hammers pack) breaks: same rules as a pickaxe break.
-export function smeltAfterHammer(player, dimension, location, blockIds) {
+// Called by main.js for the 8 extra blocks a hammer (Harvest Hammers pack) breaks and the extra ores Vein Miner breaks:
+// same rules as a pickaxe break. radius: how far around location to look.
+export function smeltAfterHammer(player, dimension, location, blockIds, radius = 3) {
     if (!on("autosmelt") || !isSmeltEnabled(player))
         return;
     const activationMode = getActivationMode(player);
@@ -331,7 +332,7 @@ export function smeltAfterHammer(player, dimension, location, blockIds) {
         return;
     for (const delay of [1, 3, 8]) {
         system.runTimeout(() => {
-            try { if (player.isValid) smeltNearbyDrops(player, dimension, { x: location.x + 0.5, y: location.y + 0.5, z: location.z + 0.5 }, 3); } catch { }
+            try { if (player.isValid) smeltNearbyDrops(player, dimension, { x: location.x + 0.5, y: location.y + 0.5, z: location.z + 0.5 }, radius); } catch { }
         }, delay);
     }
 }

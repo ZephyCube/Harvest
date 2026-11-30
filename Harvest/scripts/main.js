@@ -3,8 +3,9 @@ import './smelt.js'; // AutoSmelt (based on Simple AutoSmelt by Rezn1r, MIT), me
 import { world, system } from '@minecraft/server';
 import { smeltAfterHammer, onSmelted } from './smelt.js';
 import { on, appliesIn } from './features.js';
+import { onExtraBlocks } from './tools.js'; // Vein Miner and Tree Capitator
 
-// ZephyCube Ores: adds extra ore veins (about double the vanilla amount) to chunks the first time a player is near
+// Harvest (was ZephyCube Ores): adds extra ore veins (about double the vanilla amount) to chunks the first time a player is near
 // them, so land that was explored before the change gets the same ore as new land. Overworld: only natural
 // stone/deepslate is replaced. Nether: only netherrack. Each chunk is done once per dimension; the done-list is saved
 // in the world. Which dimensions get extra veins and double drops is set in the /zc:oresmodules menu.
@@ -131,8 +132,8 @@ function* worker() {
       if (isDone(job, cx, cz) || !loaded(dim, cx, cz)) continue;
       yield* topUp(dim, job, cx, cz);
       markDone(job, cx, cz);
-      if (++doneCount % 100 === 0) console.warn(`[Ores] ${doneCount} chunks topped up since start`);
-    } catch (e) { console.warn(`[Ores] chunk ${cx},${cz} (${job}): ${e}`); }
+      if (++doneCount % 100 === 0) console.warn(`[Harvest] ${doneCount} chunks topped up since start`);
+    } catch (e) { console.warn(`[Harvest] chunk ${cx},${cz} (${job}): ${e}`); }
     yield;
   }
   running = false;
@@ -323,13 +324,18 @@ world.afterEvents.playerBreakBlock.subscribe((ev) => {
 });
 
 // ---------------------------------------------------------------------------------------------------------------
-// ZephyCube Ores Hammers (optional pack): a hammer breaks 8 extra blocks and reports them with the script event
-// "zc:hammer_mined". Those blocks get double drops and AutoSmelt like the middle block (which gets them the normal
-// way). Items that were already lying there ("before") are never doubled.
+// Harvest Hammers (optional pack): a hammer breaks 8 extra blocks and reports them with the script event
+// "zc:hammer_mined". Vein Miner (tools.js) reports the extra ores it breaks the same way, with a direct call.
+// Those blocks get double drops and AutoSmelt like the block the player mined (which gets them the normal way).
+// Items that were already lying there ("before") are never doubled.
 system.afterEvents.scriptEventReceive.subscribe((ev) => {
   if (ev.id !== "zc:hammer_mined") return;
+  try { extraBlocksMined(JSON.parse(ev.message)); } catch { }
+}, { namespaces: ["zc"] });
+onExtraBlocks((m) => extraBlocksMined(m));
+
+function extraBlocksMined(m) {
   try {
-    const m = JSON.parse(ev.message);
     const dim = world.getDimension(m.d);
     const player = world.getEntity(m.p);
     if (!player || !Array.isArray(m.blocks) || !m.blocks.length) return;
@@ -353,6 +359,9 @@ system.afterEvents.scriptEventReceive.subscribe((ev) => {
         system.runTimeout(() => { if (left > 0) left -= copyDrops(dim, loc, wanted, snap, left, HAMMER_COPY_RADIUS); }, 2);
       }
     }
-    smeltAfterHammer(player, dim, center, m.blocks.map((b) => String(b.id)));
+    // AutoSmelt looks this far around the middle: far enough to reach every block (a vein is bigger than a hammer's 3x3)
+    let reach = 0;
+    for (const b of m.blocks) reach = Math.max(reach, Math.hypot(b.x - center.x, b.y - center.y, b.z - center.z));
+    smeltAfterHammer(player, dim, center, m.blocks.map((b) => String(b.id)), Math.min(12, Math.max(3, reach + 2)));
   } catch { }
-}, { namespaces: ["zc"] });
+}

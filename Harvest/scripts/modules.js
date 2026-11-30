@@ -1,4 +1,4 @@
-// Shared "modules" helper (same file in every ZephyCube pack): every feature of a pack can be turned on or off
+// Shared "modules" helper (same file in every pack): every feature of a pack can be turned on or off
 // at runtime, no restart needed. The choice is saved in the world.
 //   /<command>                  run by a player: opens a menu with one switch per module
 //                               run from the console: lists the modules and their state
@@ -6,6 +6,7 @@
 // Operators only.
 // Optional extra switches (settings that are not a whole module) can be added to the same menu:
 //   defineModules(ns, command, title, defs, [{ label, tooltip, get: () => bool, set: (bool) => void }])
+// Old command names that should keep working can be passed as aliases (last argument).
 // A module with defaultOff: true starts off until it is turned on (saved as "+key").
 // A module with a name is shown by that name in the menu (the key is what the command uses).
 import { world, system, CommandPermissionLevel, CustomCommandStatus, CustomCommandParamType } from "@minecraft/server";
@@ -22,7 +23,7 @@ export async function showForm(player, form) {
     return undefined;
 }
 
-export function defineModules(ns, command, title, defs, extras = []) {
+export function defineModules(ns, command, title, defs, extras = [], aliases = []) {
     const KEY = `${ns}:modules`;
     const defaultOff = new Set(defs.filter((d) => d.defaultOff).map((d) => d.key));
     const off = new Set(defaultOff);
@@ -66,13 +67,13 @@ export function defineModules(ns, command, title, defs, extras = []) {
         });
         if (!changed.length) return;
         save();
-        try { player.sendMessage(`${title}: ${changed.join(", ")}.`); } catch { }
+        try { player.sendMessage(`${changed.join(", ")}.`); } catch { }
     }
 
     system.beforeEvents.startup.subscribe((init) => {
-        init.customCommandRegistry.registerCommand({
-            name: command,
-            description: `${title}: open the modules menu, or <module> on|off`,
+        for (const name of [command, ...aliases]) init.customCommandRegistry.registerCommand({
+            name,
+            description: name === command ? `${title}: open the modules menu, or <module> on|off` : `${title}: old name of /${command}`,
             permissionLevel: CommandPermissionLevel.GameDirectors,
             cheatsRequired: false,
             optionalParameters: [{ name: "module", type: CustomCommandParamType.String }, { name: "state", type: CustomCommandParamType.String }],
