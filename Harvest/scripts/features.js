@@ -1,18 +1,18 @@
 import { world, system } from "@minecraft/server";
 import { defineModules } from "./modules.js";
 
-// The Harvest switches. /zc:harvest opens a menu with one switch each; /zc:harvest <key> on|off also works
+// The Harvest switches. /zc:harvest opens a menu of categories, then one switch each; /zc:harvest <key> on|off also works
 // (/zc:oresmodules, the name from before 1.8.0, still works). Saved in the world property wo:modules.
 const SWITCHES = [
-  { key: "ores_overworld", name: "2x ores: Overworld", label: "extra coal, iron, copper, gold, redstone, lapis and diamond veins in chunks near players" },
-  { key: "ores_nether", name: "2x ores: Nether", label: "extra Nether quartz and Nether gold veins in chunks near players", defaultOff: true },
-  { key: "debris_nether", name: "2x ancient debris: Nether", label: "extra ancient debris (one large and one small vein per chunk, like vanilla)", defaultOff: true },
-  { key: "drops_overworld", name: "2x ore drops: Overworld", label: "ores broken in the Overworld (and the End) drop twice" },
-  { key: "drops_nether", name: "2x ore drops: Nether", label: "ores broken in the Nether drop twice" },
-  { key: "drops_debris", name: "2x ore drops: ancient debris", label: "ancient debris drops twice (only debris the world generated: debris a player placed never doubles)" },
-  { key: "autosmelt", name: "AutoSmelt", label: "smelts ore and sand drops automatically (/zc:as, config item, lore)" },
-  { key: "vein_miner", name: "Vein Miner", label: "sneak while mining an ore with a pickaxe to mine the whole vein (/zc:vm)" },
-  { key: "tree_capitator", name: "Tree Capitator", label: "chopping a log of a natural tree with an axe fells the whole tree; sneak to chop one log (/zc:tc)" },
+  { key: "ores_overworld", category: "More ores", name: "2x ores: Overworld", label: "extra coal, iron, copper, gold, redstone, lapis and diamond veins in chunks near players" },
+  { key: "ores_nether", category: "More ores", name: "2x ores: Nether", label: "extra Nether quartz and Nether gold veins in chunks near players", defaultOff: true },
+  { key: "debris_nether", category: "More ores", name: "2x ancient debris: Nether", label: "extra ancient debris (one large and one small vein per chunk, like vanilla)", defaultOff: true },
+  { key: "drops_overworld", category: "Double drops", name: "2x ore drops: Overworld", label: "ores broken in the Overworld (and the End) drop twice" },
+  { key: "drops_nether", category: "Double drops", name: "2x ore drops: Nether", label: "ores broken in the Nether drop twice" },
+  { key: "drops_debris", category: "Double drops", name: "2x ore drops: ancient debris", label: "ancient debris drops twice (only debris the world generated: debris a player placed never doubles)" },
+  { key: "autosmelt", category: "Tools", name: "AutoSmelt", label: "smelts ore and sand drops automatically (/zc:as, config item, lore)" },
+  { key: "vein_miner", category: "Tools", name: "Vein Miner", label: "sneak while mining an ore with a pickaxe to mine the whole vein (/zc:vm)" },
+  { key: "tree_capitator", category: "Tools", name: "Tree Capitator", label: "chopping a log of a natural tree with an axe fells the whole tree; sneak to chop one log (/zc:tc)" },
 ];
 
 // One-time move from the 1.5.0-1.7.0 settings: the "veins" and "double_drops" switches plus the dimension switches

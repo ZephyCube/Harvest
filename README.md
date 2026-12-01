@@ -1,6 +1,6 @@
 <p align="center"><img src="logo.png" alt="ZephyCube" width="160"></p>
 
-# Harvest v1.8.0
+# Harvest v1.9.0
 
 Extra ore veins (about double the vanilla amount) in the Overworld and Nether, double ore drops (not with Silk Touch), AutoSmelt, Vein Miner and Tree Capitator. No Beta APIs.
 
@@ -11,10 +11,10 @@ Extra ore veins (about double the vanilla amount) in the Overworld and Nether, d
 
 ## Install
 
-Download `Harvest-v1.8.0-BP.mcaddon` (behavior pack) and `Harvest-v1.8.0-RP.mcaddon` (resource pack) from the Releases page and open both. Or install by hand: copy the `Harvest` folder into your world's `behavior_packs` folder and `Harvest-RP` into `resource_packs`, then add each pack's `uuid` and `version` (from its `manifest.json`) to the world's `world_behavior_packs.json` / `world_resource_packs.json`. Optional: `Harvest-v1.8.0-Hammers.mcaddon` (or the `Harvest-Hammers` folder in `behavior_packs`) adds Simple Hammers; remove it to remove the hammers and their recipes. Optional: `Harvest-v1.8.0-AntiXray.mcaddon` (or the `Harvest-AntiXray` folder in `resource_packs`) turns Anti-Xray on; remove it to turn it off. Needs `@minecraft/server` 2.8.0 and `@minecraft/server-ui` 2.0.0.
+Download `Harvest-v1.9.0-BP.mcaddon` (behavior pack) and `Harvest-v1.9.0-RP.mcaddon` (resource pack) from the Releases page and open both. Or install by hand: copy the `Harvest` folder into your world's `behavior_packs` folder and `Harvest-RP` into `resource_packs`, then add each pack's `uuid` and `version` (from its `manifest.json`) to the world's `world_behavior_packs.json` / `world_resource_packs.json`. Optional: `Harvest-v1.9.0-Hammers.mcaddon` (or the `Harvest-Hammers` folder in `behavior_packs`) adds Simple Hammers; remove it to remove the hammers and their recipes. Optional: `Harvest-v1.9.0-AntiXray.mcaddon` (or the `Harvest-AntiXray` folder in `resource_packs`) turns Anti-Xray on; remove it to turn it off. Needs `@minecraft/server` 2.8.0 and `@minecraft/server-ui` 2.0.0.
 
 ## Features (switches)
-`/zc:harvest` opens a menu with one switch each (from the console it lists them); `/zc:harvest <switch> on|off` also works. Saved in the world.
+`/zc:harvest` opens a menu of categories (More ores, Double drops, Tools); pick one to get its switches (from the console it lists them); `/zc:harvest <switch> on|off` also works. Saved in the world. The menu also shows up in the Essentials `/zc:modules` menu (when Essentials is installed).
 
 | Menu name | Switch | Default | What it does |
 | --- | --- | --- | --- |
@@ -58,7 +58,7 @@ It is a resource pack, so the server cannot switch it on or off with a command: 
 | `/zc:as [on\|off\|status]` | everyone | Your AutoSmelt on or off |
 | `/zc:vm [on\|off\|status]` | everyone | Your Vein Miner on or off |
 | `/zc:tc [on\|off\|status]` | everyone | Your Tree Capitator on or off |
-| `/zc:harvest [switch] [on\|off]` (old name `/zc:oresmodules`) | operators | Open the switches menu, or turn one switch on or off |
+| `/zc:harvest [switch] [on\|off]` (old name `/zc:oresmodules`) | operators | Open the switches menu (categories: More ores, Double drops, Tools; then the switches), or turn one switch on or off |
 
 ## Tags
 | Tag | Effect |
