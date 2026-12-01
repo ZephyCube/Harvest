@@ -1,7 +1,7 @@
-# Harvest 1.8.0
+# Harvest 1.9.0
 
 ## Features (switches)
-`/zc:harvest` opens a menu with one switch each (from the console it lists them); `/zc:harvest <switch> on|off` also works. Saved in the world.
+`/zc:harvest` opens a menu of categories (More ores, Double drops, Tools); pick one to get its switches (from the console it lists them); `/zc:harvest <switch> on|off` also works. Saved in the world. The menu also shows up in the Essentials `/zc:modules` menu (when Essentials is installed).
 
 | Menu name | Switch | Default | What it does |
 | --- | --- | --- | --- |
@@ -45,7 +45,7 @@ It is a resource pack, so the server cannot switch it on or off with a command: 
 | `/zc:as [on\|off\|status]` | everyone | Your AutoSmelt on or off |
 | `/zc:vm [on\|off\|status]` | everyone | Your Vein Miner on or off |
 | `/zc:tc [on\|off\|status]` | everyone | Your Tree Capitator on or off |
-| `/zc:harvest [switch] [on\|off]` (old name `/zc:oresmodules`) | operators | Open the switches menu, or turn one switch on or off |
+| `/zc:harvest [switch] [on\|off]` (old name `/zc:oresmodules`) | operators | Open the switches menu (categories: More ores, Double drops, Tools; then the switches), or turn one switch on or off |
 
 ## Tags
 | Tag | Effect |

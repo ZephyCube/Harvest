@@ -1,16 +1,22 @@
 // Shared "modules" helper (same file in every pack): every feature of a pack can be turned on or off
 // at runtime, no restart needed. The choice is saved in the world.
-//   /<command>                  run by a player: opens a menu with one switch per module
+//   /<command>                  run by a player: opens the modules menu. Page 1 lists the categories (with how many of
+//                               their modules are on), picking one opens page 2 with one switch per module of that
+//                               category. Saving or closing page 2 goes back to page 1.
 //                               run from the console: lists the modules and their state
 //   /<command> <module> on|off  turns one module on or off
-// Operators only.
-// Optional extra switches (settings that are not a whole module) can be added to the same menu:
-//   defineModules(ns, command, title, defs, [{ label, tooltip, get: () => bool, set: (bool) => void }])
-// Old command names that should keep working can be passed as aliases (last argument).
-// A module with defaultOff: true starts off until it is turned on (saved as "+key").
-// A module with a name is shown by that name in the menu (the key is what the command uses).
+// Operators only. <command> may be an array of names (the first is the main one, the rest are aliases); old names can
+// also be passed as the last argument.
+//   defineModules(ns, command, title, defs, extras = [], aliases = [])
+// defs: { key, name?, label, category?, defaultOff? }. A module with defaultOff: true starts off until it is turned on
+// (saved as "+key"). A module with a name is shown by that name in the menu (the key is what the command uses).
+// category groups modules on page 1 (modules without one go under "General"); categories are listed in the order they
+// first appear. extras are switches that are not a whole module: { label, tooltip, category?, get: () => bool,
+// set: (bool) => void }.
+// The command is also announced to the other packs (registry.js), so /zc:modules in Essentials can list it.
 import { world, system, CommandPermissionLevel, CustomCommandStatus, CustomCommandParamType } from "@minecraft/server";
-import { ModalFormData, FormCancelationReason } from "@minecraft/server-ui";
+import { ActionFormData, ModalFormData, FormCancelationReason } from "@minecraft/server-ui";
+import { announceModules } from "./registry.js";
 
 // Shows a form, waiting while the player still has the chat or another screen open.
 export async function showForm(player, form) {
@@ -23,7 +29,9 @@ export async function showForm(player, form) {
     return undefined;
 }
 
-export function defineModules(ns, command, title, defs, extras = [], aliases = []) {
+export function defineModules(ns, commands, title, defs, extras = [], aliases = []) {
+    const names = [...(Array.isArray(commands) ? commands : [commands]), ...aliases];
+    const command = names[0];
     const KEY = `${ns}:modules`;
     const defaultOff = new Set(defs.filter((d) => d.defaultOff).map((d) => d.key));
     const off = new Set(defaultOff);
@@ -43,35 +51,67 @@ export function defineModules(ns, command, title, defs, extras = [], aliases = [
     };
     const list = () => defs.map((d) => `§7- §f${d.key} ${off.has(d.key) ? "§coff" : "§aon"}§7: ${d.name ? d.name + ", " : ""}${d.label}`).join("\n");
 
-    async function openMenu(player) {
-        const form = new ModalFormData().title(`${title} modules`);
-        for (const d of defs) form.toggle(d.name ?? d.key, { defaultValue: !off.has(d.key), tooltip: d.name ? `${d.label} (/${command} ${d.key} on|off)` : d.label });
-        for (const x of extras) form.toggle(x.label, { defaultValue: x.get() === true, tooltip: x.tooltip });
+    // categories in the order they first appear: { name, defs, extras }
+    const cats = [];
+    const catOf = (name) => {
+        const n = name || "General";
+        let c = cats.find((x) => x.name === n);
+        if (!c) cats.push(c = { name: n, defs: [], extras: [] });
+        return c;
+    };
+    for (const d of defs) catOf(d.category).defs.push(d);
+    for (const x of extras) catOf(x.category).extras.push(x);
+
+    // page 2: the switches of one category. Returns false when the player is gone or the form could not be shown.
+    async function openCategory(player, cat) {
+        const form = new ModalFormData().title(`${title}: ${cat.name}`);
+        for (const d of cat.defs) form.toggle(d.name ?? d.key, { defaultValue: !off.has(d.key), tooltip: d.name ? `${d.label} (/${command} ${d.key} on|off)` : d.label });
+        for (const x of cat.extras) form.toggle(x.label, { defaultValue: x.get() === true, tooltip: x.tooltip });
         form.submitButton("Save");
         const r = await showForm(player, form);
-        if (!r || r.canceled || !r.formValues) return;
+        if (!r) return false;
+        if (r.canceled || !r.formValues) return true;
         // only the toggles carry a value; keep the ones that are booleans, in order
         const vals = r.formValues.filter((v) => typeof v === "boolean");
-        if (vals.length !== defs.length + extras.length) return;
+        if (vals.length !== cat.defs.length + cat.extras.length) return true;
         const changed = [];
-        defs.forEach((d, i) => {
+        cat.defs.forEach((d, i) => {
             const on = vals[i];
             if (on === !off.has(d.key)) return;
             if (on) off.delete(d.key); else off.add(d.key);
             changed.push(`${d.name ?? d.key} ${on ? "§aon" : "§coff"}§r`);
         });
-        extras.forEach((x, i) => {
-            const v = vals[defs.length + i];
+        cat.extras.forEach((x, i) => {
+            const v = vals[cat.defs.length + i];
             if (v === (x.get() === true)) return;
             try { x.set(v); changed.push(`${x.label} ${v ? "§aon" : "§coff"}§r`); } catch { }
         });
-        if (!changed.length) return;
-        save();
-        try { player.sendMessage(`${changed.join(", ")}.`); } catch { }
+        if (changed.length) {
+            save();
+            try { player.sendMessage(`${changed.join(", ")}.`); } catch { }
+        }
+        return true;
     }
 
+    // page 1: the categories. A pack with a single category goes straight to its switches.
+    async function openMenu(player) {
+        if (cats.length === 1) { await openCategory(player, cats[0]); return; }
+        for (let guard = 0; guard < 50; guard++) {
+            const form = new ActionFormData().title(`${title} modules`).body("Pick a category.");
+            for (const c of cats) {
+                const total = c.defs.length + c.extras.length;
+                const n = c.defs.filter((d) => !off.has(d.key)).length + c.extras.filter((x) => { try { return x.get() === true; } catch { return false; } }).length;
+                form.button(`${c.name}\n§8${n} of ${total} on`);
+            }
+            const r = await showForm(player, form);
+            if (!r || r.canceled || r.selection === undefined || !cats[r.selection]) return;
+            if (!(await openCategory(player, cats[r.selection]))) return;
+        }
+    }
+    announceModules(title, command, openMenu);
+
     system.beforeEvents.startup.subscribe((init) => {
-        for (const name of [command, ...aliases]) init.customCommandRegistry.registerCommand({
+        for (const name of names) init.customCommandRegistry.registerCommand({
             name,
             description: name === command ? `${title}: open the modules menu, or <module> on|off` : `${title}: old name of /${command}`,
             permissionLevel: CommandPermissionLevel.GameDirectors,
