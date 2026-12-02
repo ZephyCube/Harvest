@@ -1,12 +1,14 @@
-// Chat look (same file in every pack, only PREFIX and TAGS differ). Applies to every chat message and title this
-// pack sends: "[!] [Harvest] text" with gray brackets, a yellow "!", the white pack name, white text, §p highlights;
-// red stays red.
+// Chat look (same file in every pack, only NAME and TAGS differ). Applies to every chat message and title this
+// pack sends: "[!] [Harvest] text" with gray brackets, a yellow "!", a white pack name, white text, §p highlights;
+// red stays red. A message that already starts with the "[!]" mark is sent as it is.
 // Titles are bold gold, subtitles white. Action bars are not touched.
 import * as mc from "@minecraft/server";
 
 const { world, Player, ScreenDisplay } = mc;
 
-const PREFIX = "§7[§e!§7] §7[§fHarvest§7] ";
+const NAME = "Harvest";
+const MARK = "§7[§e!§7]";
+const PREFIX = `${MARK} §7[§f${NAME}§7]§r `;
 const TAGS = []; // old "[Tag]" lead-ins that the prefix replaces
 const CODE = /§[0-9a-fg-v]/g;
 const TAG_RE = TAGS.length
@@ -18,12 +20,12 @@ function styleChat(msg) {
     // RawMessage / array: put the prefix in front, leave the content alone
     if (msg && typeof msg === "object") {
       const first = Array.isArray(msg) ? msg[0] : msg.rawtext?.[0];
-      if (first && typeof first.text === "string" && first.text.startsWith(PREFIX)) return msg;
+      if (first && typeof first.text === "string" && first.text.startsWith(MARK)) return msg;
       return { rawtext: [{ text: PREFIX + "§f" }, ...(Array.isArray(msg) ? msg : [msg])] };
     }
     return msg;
   }
-  if (!msg || msg.startsWith(PREFIX)) return msg;
+  if (!msg || msg.startsWith(MARK)) return msg;
   if (msg.length > 700 || msg.split("\n").length > 6) return msg;
   if (TAG_RE) msg = msg.replace(TAG_RE, (m, lead) => (/§[c4]/.test(lead) ? "§c" : "")).replace(/^((?:§[0-9a-vklmnor])*)\s+/, "$1");
   const lead = msg.match(/^(?:§[klmnor])*(§[0-9a-fg-v])/)?.[1];
