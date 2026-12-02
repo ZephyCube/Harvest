@@ -3,6 +3,7 @@
 import { world, system, ItemStack, EntityComponentTypes, CommandPermissionLevel, CustomCommandStatus, CustomCommandParamType } from "@minecraft/server";
 import { ModalFormData } from "@minecraft/server-ui";
 import { on } from "./features.js";
+import { tagged } from "./style.js";
 const configGivenTag = "sas:config_given";
 const onTag = "sas_on"; // mirror of the setting as a tag, so other packs (vein miner) can read it
 const configDistanceKey = "sas:distance";
@@ -184,7 +185,7 @@ world.afterEvents.playerSpawn.subscribe((event) => {
                 { translate: "item.sas:config.given" }
             ]
         };
-        player.sendMessage(givenMessage);
+        player.sendMessage(tagged(givenMessage));
     }
 });
 world.afterEvents.playerBreakBlock.subscribe((event) => {
@@ -265,7 +266,7 @@ const configComponent = {
             .slider("Max Smelt Distance", 1, 20, { defaultValue: distanceValue });
         form.show(player).then((response) => {
             if (response.canceled) {
-                player.sendMessage("§7Configuration canceled.");
+                player.sendMessage(tagged("§7Configuration canceled."));
                 return;
             }
             const [label, divider, smeltEnabledResp, particleEnabledResp, toolModeResp, activationModeResp, distanceResp] = response.formValues;
@@ -281,7 +282,7 @@ const configComponent = {
                     { translate: "item.sas:config.saved" }
                 ]
             };
-            player.sendMessage(savedMessage);
+            player.sendMessage(tagged(savedMessage));
         });
         return true;
     }
@@ -302,7 +303,7 @@ system.beforeEvents.startup.subscribe((init) => {
         system.run(() => {
             try {
                 if (a !== "status") setSmeltEnabled(player, state);
-                player.sendMessage(`AutoSmelt is §p${state ? "on" : "off"}§f.`);
+                player.sendMessage(tagged(`AutoSmelt is §p${state ? "on" : "off"}§f.`));
             } catch { }
         });
         return { status: CustomCommandStatus.Success };

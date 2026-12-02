@@ -16,7 +16,8 @@
 // The command is also announced to the other packs (registry.js), so /zc:modules in Essentials can list it.
 import { world, system, CommandPermissionLevel, CustomCommandStatus, CustomCommandParamType } from "@minecraft/server";
 import { ActionFormData, ModalFormData, FormCancelationReason } from "@minecraft/server-ui";
-import { announceModules } from "./registry.js";
+import { announceModules, audit } from "./registry.js";
+import { tagged } from "./style.js";
 
 // Shows a form, waiting while the player still has the chat or another screen open.
 export async function showForm(player, form) {
@@ -88,7 +89,8 @@ export function defineModules(ns, commands, title, defs, extras = [], aliases = 
         });
         if (changed.length) {
             save();
-            try { player.sendMessage(`${changed.join(", ")}.`); } catch { }
+            audit(player, `changed ${title} modules`, cat.name, changed.join(", "));
+            try { player.sendMessage(tagged(`${changed.join(", ")}.`)); } catch { }
         }
         return true;
     }
@@ -132,6 +134,7 @@ export function defineModules(ns, commands, title, defs, extras = [], aliases = 
             if (s !== "on" && s !== "off") return { status: CustomCommandStatus.Success, message: `${key} is ${off.has(key) ? "§coff" : "§aon"}§r. Use /${command} ${key} on|off` };
             if (s === "on") off.delete(key); else off.add(key);
             save();
+            audit(origin.sourceEntity ?? origin.initiator, `turned ${title} module ${s}`, key);
             return { status: CustomCommandStatus.Success, message: `${title}: ${key} is now ${s === "on" ? "§aon" : "§coff"}§r.` };
         });
     });
