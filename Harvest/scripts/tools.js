@@ -11,6 +11,8 @@ import {
   world, system, GameMode, ItemComponentTypes, CommandPermissionLevel, CustomCommandStatus, CustomCommandParamType,
 } from "@minecraft/server";
 import { on } from "./features.js";
+import { queueLeafCheck } from "./farming.js";
+import { tagged } from "./style.js";
 
 const VEIN_MAX = 64;   // extra ore blocks per break
 const TREE_MAX = 192;  // extra logs per break
@@ -177,6 +179,7 @@ function fellTree(player, dim, loc, brokenId, tool) {
       if (b.typeId !== brokenId) continue;
       const { x, y, z } = b.location;
       dim.runCommand(`fill ${x} ${y} ${z} ${x} ${y} ${z} air destroy`);
+      queueLeafCheck(dim, b.location);
       item = wear(player, item);
     } catch { }
   }
@@ -218,7 +221,7 @@ system.beforeEvents.startup.subscribe((init) => {
       system.run(() => {
         try {
           if (a !== "status") player.setDynamicProperty(pref.key, state ? undefined : false);
-          player.sendMessage(`${pref.name} is §p${state ? "on" : "off"}§f.`);
+          player.sendMessage(tagged(`${pref.name} is §p${state ? "on" : "off"}§f.`));
         } catch { }
       });
       return { status: CustomCommandStatus.Success };

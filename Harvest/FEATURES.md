@@ -1,7 +1,7 @@
-# Harvest 1.9.1
+# Harvest 1.10.0
 
 ## Features (switches)
-`/zc:harvest` opens a menu of categories (More ores, Double drops, Tools); pick one to get its switches (from the console it lists them); `/zc:harvest <switch> on|off` also works. Saved in the world. The menu also shows up in the Essentials `/zc:modules` menu (when Essentials is installed).
+`/zc:harvest` opens a menu of categories (More ores, Double drops, Tools, Farming); pick one to get its switches (from the console it lists them); `/zc:harvest <switch> on|off` also works. Saved in the world. The menu also shows up in the Essentials `/zc:modules` menu (when Essentials is installed).
 
 | Menu name | Switch | Default | What it does |
 | --- | --- | --- | --- |
@@ -14,6 +14,8 @@
 | AutoSmelt | `autosmelt` | on | Ore, sand, red sand and clay drops are smelted automatically for players who have it on (default on); `/zc:as`, the config item, lore on pickaxes and shovels |
 | Vein Miner | `vein_miner` | on | Sneak while mining an ore with a pickaxe that can harvest it, and the connected ores of the same kind break too (up to 64; stone and deepslate variants count as one kind). Silk Touch, Fortune and Unbreaking work and every block costs durability. The extra ores get 2x drops and AutoSmelt like a normal break. Each player can turn it off for themselves with `/zc:vm` |
 | Tree Capitator | `tree_capitator` | on | Chopping a log with an axe fells the logs of the same kind connected to it, at or above it (up to 192, within 8 blocks sideways). Only natural trees: the logs must touch leaves the world grew, so builds made of logs are safe. Sneak to chop one log only. Every log costs durability. Each player can turn it off for themselves with `/zc:tc` |
+| Fast leaf decay | `leaf_decay` | on | After a player breaks a log (by hand or a whole tree with Tree Capitator), the natural leaves that no log holds any more (more than 6 leaves away from a log, like vanilla) fall within about two seconds instead of over minutes, dropping saplings, sticks and apples as usual. Only leaves within 6 blocks (sideways) of a broken log; the rest decay the vanilla way. Leaves a player placed never decay |
+| Auto-replant | `replant` | on | Breaking a fully grown crop (wheat, carrots, potatoes, beetroot, Nether wart, cocoa) plants it again. The seed comes from the drops, or from your inventory if none dropped; with no seed the spot stays empty. Sneak to break a crop without replanting. Not in creative. A break that a claim or safezone cancels is not replanted |
 
 Harvest was called ZephyCube Ores before 1.8.0. The pack ids did not change, so updating keeps every setting and saved chunk, and `/zc:oresmodules` still works as the old name of `/zc:harvest`.
 
@@ -45,13 +47,16 @@ It is a resource pack, so the server cannot switch it on or off with a command: 
 | `/zc:as [on\|off\|status]` | everyone | Your AutoSmelt on or off |
 | `/zc:vm [on\|off\|status]` | everyone | Your Vein Miner on or off |
 | `/zc:tc [on\|off\|status]` | everyone | Your Tree Capitator on or off |
-| `/zc:harvest [switch] [on\|off]` (old name `/zc:oresmodules`) | operators | Open the switches menu (categories: More ores, Double drops, Tools; then the switches), or turn one switch on or off |
+| `/zc:harvest [switch] [on\|off]` (old name `/zc:oresmodules`) | operators | Open the switches menu (categories: More ores, Double drops, Tools, Farming; then the switches), or turn one switch on or off |
 
 ## Tags
 | Tag | Effect |
 | --- | --- |
 | `sas:config_given` | Set once the config item was handed out on first join |
 | `sas_on` | Set while AutoSmelt is on for the player (the vein miner in BedrockEssentials reads it) |
+
+## Staff log
+Staff actions (switches turned on or off (menu or command)) are sent to Essentials as the `zc:audit` script event, so they show up as STAFF lines in its logs viewer and, with its `console` module on, in the server console and ContentLog file. Without Essentials the pack writes the same line to the server console itself (`[Harvest] STAFF <who> ...`).
 
 ## Storage
 World properties `wo:r:<rx>:<rz>`, `wo:rn:<rx>:<rz>` and `wo:rd:<rx>:<rz>` (done chunks: Overworld, Nether, ancient debris; each switch has its own list, so turning one on later still tops up old land), `wo:modules` (switches), `wo:pd:<dim>:<rx>:<rz>` (ancient debris placed by players); per-player properties `sas:*` (AutoSmelt), `hv:vein_miner` and `hv:tree_capitator` (set to false when a player turned that feature off).

@@ -4,6 +4,7 @@ import { world, system } from '@minecraft/server';
 import { smeltAfterHammer, onSmelted } from './smelt.js';
 import { on, appliesIn } from './features.js';
 import { onExtraBlocks } from './tools.js'; // Vein Miner and Tree Capitator
+import './farming.js'; // Auto-replant and fast leaf decay
 
 // Harvest (was ZephyCube Ores): adds extra ore veins (about double the vanilla amount) to chunks the first time a player is near
 // them, so land that was explored before the change gets the same ore as new land. Overworld: only natural
