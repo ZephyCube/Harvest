@@ -1,4 +1,4 @@
-# Harvest 1.13.0
+# Harvest 1.13.1
 
 ## Features (switches)
 `/zc:harvest` opens a menu of categories (More ores, Double drops, Tools, Farming); pick one to get an On and an Off button side by side for each switch, applied as soon as you tap (from the console it lists them); `/zc:harvest <switch> on|off` also works. Saved in the world. The menu also shows up in the Essentials `/zc:modules` menu (when Essentials is installed). **With Essentials installed, `/zc:harvest` is switched off** (it answers with a pointer): use `/zc:modules Harvest` for the menu and `/zc:modules Harvest <module> on|off` instead.
