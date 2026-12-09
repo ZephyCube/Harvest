@@ -263,5 +263,14 @@
   },
   "chiseled_cinnabar": {
     "blockshape": "block"
+  },
+  "packed_ice": {
+    "blockshape": "block"
+  },
+  "blue_ice": {
+    "blockshape": "block"
+  },
+  "snow": {
+    "blockshape": "block"
   }
 }

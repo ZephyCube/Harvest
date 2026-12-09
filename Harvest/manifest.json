@@ -4,12 +4,8 @@
     "name": "Harvest",
     "description": "Extra ore veins, double ore drops, AutoSmelt, Vein Miner and Tree Capitator.",
     "uuid": "87c69c1d-403b-5f1f-be4d-5c855aec4a12",
-    "version": [1, 11, 0],
-    "min_engine_version": [
-      1,
-      21,
-      120
-    ]
+    "version": [1,  12,  0],
+    "min_engine_version": [1,  26,  70]
   },
   "modules": [
     {
@@ -40,7 +36,7 @@
     },
     {
       "module_name": "@minecraft/server-ui",
-      "version": "2.0.0"
+      "version": "2.4.0"
     },
     {
       "uuid": "2aa8ffbf-dd2c-513e-a02c-40623d33e95c",
