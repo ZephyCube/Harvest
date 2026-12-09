@@ -5,6 +5,8 @@
 //   Tree Capitator: chopping a log with an axe fells the logs of the same kind connected to it at or above it, up to
 //     TREE_MAX. Only natural trees: at least one leaf block the world grew (not placed by a player) must touch the logs,
 //     so log builds are safe. Sneak to chop one log only. Every extra log costs durability.
+//     With tree_replant on, a sapling of the same kind (a fungus for Nether stems) is planted where each felled log
+//     at the chopped height stood, if the ground under it can grow one; a 2x2 trunk gets four. The sapling is free.
 // Both have a server switch (/zc:harvest) and a per-player toggle (/zc:vm, /zc:tc; on by default).
 // In creative the extra blocks are removed without drops or wear.
 import {
@@ -165,13 +167,39 @@ function veinMine(player, dim, loc, brokenId, tool) {
   for (const fn of extraHandlers) { try { fn(m); } catch { } }
 }
 
+// ---- replanting after Tree Capitator
+const SAPLING = {
+  oak_log: "oak_sapling", spruce_log: "spruce_sapling", birch_log: "birch_sapling", jungle_log: "jungle_sapling",
+  acacia_log: "acacia_sapling", dark_oak_log: "dark_oak_sapling", cherry_log: "cherry_sapling", pale_oak_log: "pale_oak_sapling",
+  mangrove_log: "mangrove_propagule", crimson_stem: "crimson_fungus", warped_stem: "warped_fungus",
+};
+const SOIL = new Set(["minecraft:grass_block", "minecraft:dirt", "minecraft:coarse_dirt", "minecraft:podzol", "minecraft:rooted_dirt",
+  "minecraft:moss_block", "minecraft:mud", "minecraft:muddy_mangrove_roots", "minecraft:mycelium", "minecraft:dirt_with_roots"]);
+const FUNGUS_SOIL = { crimson_fungus: "minecraft:crimson_nylium", warped_fungus: "minecraft:warped_nylium" };
+function replant(dim, spots, logId) {
+  const sap = SAPLING[logId.replace("minecraft:", "")];
+  if (!sap) return;
+  system.runTimeout(() => {
+    for (const l of spots) {
+      try {
+        const b = dim.getBlock(l), below = dim.getBlock({ x: l.x, y: l.y - 1, z: l.z });
+        if (!b?.isAir || !below) continue;
+        const ok = FUNGUS_SOIL[sap] ? below.typeId === FUNGUS_SOIL[sap] : SOIL.has(below.typeId);
+        if (ok) b.setType(`minecraft:${sap}`);
+      } catch { }
+    }
+  }, 2);
+}
+
 function fellTree(player, dim, loc, brokenId, tool) {
   let natural = false;
   const logs = collect(dim, loc, TREE_MAX, (b) => b.typeId === brokenId,
     (l) => l.y >= loc.y && Math.abs(l.x - loc.x) <= TREE_RADIUS && Math.abs(l.z - loc.z) <= TREE_RADIUS,
     (b) => { if (!natural && naturalLeaves(b)) natural = true; });
   if (!logs.length || !natural) return;
-  if (isCreative(player)) { for (const b of logs) { try { b.setType("minecraft:air"); } catch { } } return; }
+  // the chopped log and the felled logs beside it at the same height (a 2x2 trunk) get a sapling
+  const stump = on("tree_replant") ? [{ ...loc }, ...logs.filter((b) => b.location.y === loc.y).map((b) => ({ ...b.location }))] : [];
+  if (isCreative(player)) { for (const b of logs) { try { b.setType("minecraft:air"); } catch { } } if (stump.length) replant(dim, stump, brokenId); return; }
   let item = heldTool(player, tool);
   for (const b of logs) {
     if (!item) break; // the axe broke
@@ -183,6 +211,7 @@ function fellTree(player, dim, loc, brokenId, tool) {
       item = wear(player, item);
     } catch { }
   }
+  if (stump.length) replant(dim, stump, brokenId);
 }
 
 world.afterEvents.playerBreakBlock.subscribe((ev) => {

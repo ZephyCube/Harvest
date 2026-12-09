@@ -13,6 +13,7 @@ const SWITCHES = [
   { key: "autosmelt", category: "Tools", name: "AutoSmelt", label: "smelts ore and sand drops automatically (/zc:as, config item, lore)" },
   { key: "vein_miner", category: "Tools", name: "Vein Miner", label: "sneak while mining an ore with a pickaxe to mine the whole vein (/zc:vm)" },
   { key: "tree_capitator", category: "Tools", name: "Tree Capitator", label: "chopping a log of a natural tree with an axe fells the whole tree; sneak to chop one log (/zc:tc)" },
+  { key: "tree_replant", category: "Tools", name: "Tree Capitator replants", label: "after Tree Capitator fells a tree, a sapling (or fungus) of the same kind is planted on the stump; 2x2 trees get four" },
   { key: "leaf_decay", category: "Farming", name: "Fast leaf decay", label: "after a log is broken, the natural leaves no log holds any more fall within about two seconds" },
   { key: "replant", category: "Farming", name: "Auto-replant", label: "breaking a fully grown crop plants it again with a seed from the drops; sneak to break it without replanting" },
 ];
