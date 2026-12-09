@@ -1,6 +1,6 @@
 <p align="center"><img src="logo.png" alt="ZephyCube" width="160"></p>
 
-# Harvest v1.12.0
+# Harvest v1.13.0
 
 Extra ore veins (about double the vanilla amount) in the Overworld and Nether, double ore drops (not with Silk Touch), AutoSmelt, Vein Miner, Tree Capitator, fast leaf decay and auto-replant. No Beta APIs.
 
@@ -11,7 +11,7 @@ Extra ore veins (about double the vanilla amount) in the Overworld and Nether, d
 
 ## Install
 
-Download `Harvest-v1.12.0-BP.mcaddon` (behavior pack) and `Harvest-v1.12.0-RP.mcaddon` (resource pack) from the Releases page and open both. Or install by hand: copy the `Harvest` folder into your world's `behavior_packs` folder and `Harvest-RP` into `resource_packs`, then add each pack's `uuid` and `version` (from its `manifest.json`) to the world's `world_behavior_packs.json` / `world_resource_packs.json`. Optional: `Harvest-v1.12.0-Hammers.mcaddon` (or the `Harvest-Hammers` folder in `behavior_packs`) adds Simple Hammers; remove it to remove the hammers and their recipes. Optional: `Harvest-v1.12.0-AntiXray.mcaddon` (or the `Harvest-AntiXray` folder in `resource_packs`) turns Anti-Xray on; remove it to turn it off. Needs Minecraft 1.26.70 or newer (since 1.12.0), `@minecraft/server` 2.8.0 and `@minecraft/server-ui` 2.4.0.
+Download `Harvest-v1.13.0-BP.mcaddon` (behavior pack) and `Harvest-v1.13.0-RP.mcaddon` (resource pack) from the Releases page and open both. Or install by hand: copy the `Harvest` folder into your world's `behavior_packs` folder and `Harvest-RP` into `resource_packs`, then add each pack's `uuid` and `version` (from its `manifest.json`) to the world's `world_behavior_packs.json` / `world_resource_packs.json`. Optional: `Harvest-v1.13.0-Hammers.mcaddon` (or the `Harvest-Hammers` folder in `behavior_packs`) adds Simple Hammers; remove it to remove the hammers and their recipes. Optional: `Harvest-v1.13.0-AntiXray.mcaddon` (or the `Harvest-AntiXray` folder in `resource_packs`) turns Anti-Xray on; remove it to turn it off. Needs Minecraft 1.26.70 or newer (since 1.12.0), `@minecraft/server` 2.8.0 and `@minecraft/server-ui` 2.4.0.
 
 ## Features (switches)
 `/zc:harvest` opens a menu of categories (More ores, Double drops, Tools, Farming); pick one to get an On and an Off button side by side for each switch, applied as soon as you tap (from the console it lists them); `/zc:harvest <switch> on|off` also works. Saved in the world. The menu also shows up in the Essentials `/zc:modules` menu (when Essentials is installed). **With Essentials installed, `/zc:harvest` is switched off** (it answers with a pointer): use `/zc:modules Harvest` for the menu and `/zc:modules Harvest <module> on|off` instead.
@@ -27,6 +27,7 @@ Download `Harvest-v1.12.0-BP.mcaddon` (behavior pack) and `Harvest-v1.12.0-RP.mc
 | AutoSmelt | `autosmelt` | on | Ore, sand, red sand and clay drops are smelted automatically for players who have it on (default on); `/zc:as`, the config item, lore on pickaxes and shovels |
 | Vein Miner | `vein_miner` | on | Sneak while mining an ore with a pickaxe that can harvest it, and the connected ores of the same kind break too (up to 64; stone and deepslate variants count as one kind). Silk Touch, Fortune and Unbreaking work and every block costs durability. The extra ores get 2x drops and AutoSmelt like a normal break. Each player can turn it off for themselves with `/zc:vm` |
 | Tree Capitator | `tree_capitator` | on | Chopping a log with an axe fells the logs of the same kind connected to it, at or above it (up to 192, within 8 blocks sideways). Only natural trees: the logs must touch leaves the world grew, so builds made of logs are safe. Sneak to chop one log only. Every log costs durability. Each player can turn it off for themselves with `/zc:tc` |
+| Tree Capitator replants | `tree_replant` | on | After Tree Capitator fells a tree, a sapling of the same kind (a fungus for crimson and warped stems, a propagule for mangrove) is planted where the chopped log and any felled log beside it at that height stood, if the ground under it can grow one: a 2x2 trunk gets four. Chopping the middle of a trunk plants nothing. The sapling is free |
 | Fast leaf decay | `leaf_decay` | on | After a player breaks a log (by hand or a whole tree with Tree Capitator), the natural leaves that no log holds any more (more than 6 leaves away from a log, like vanilla) fall within about two seconds instead of over minutes, dropping saplings, sticks and apples as usual. Only leaves within 6 blocks (sideways) of a broken log; the rest decay the vanilla way. Leaves a player placed never decay |
 | Auto-replant | `replant` | on | Breaking a fully grown crop (wheat, carrots, potatoes, beetroot, Nether wart, cocoa) plants it again. The seed comes from the drops, or from your inventory if none dropped; with no seed the spot stays empty. Sneak to break a crop without replanting. Not in creative. A break that a claim or safezone cancels is not replanted |
 
