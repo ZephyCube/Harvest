@@ -4,11 +4,7 @@
     "name": "Harvest Anti-Xray",
     "description": "Optional: forces stone, ores and other blocks to render as solid blocks, so X-ray resource packs cannot see through them. Based on Anti Xray by PPYGaming.",
     "uuid": "09b5b540-f07f-52b9-8820-01c41e5cce9e",
-    "version": [
-      1,
-      8,
-      0
-    ],
+    "version": [1,  9,  0],
     "min_engine_version": [
       1,
       21,

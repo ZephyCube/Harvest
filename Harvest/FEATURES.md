@@ -1,7 +1,7 @@
-# Harvest 1.11.0
+# Harvest 1.12.0
 
 ## Features (switches)
-`/zc:harvest` opens a menu of categories (More ores, Double drops, Tools, Farming); pick one to get its switches (from the console it lists them); `/zc:harvest <switch> on|off` also works. Saved in the world. The menu also shows up in the Essentials `/zc:modules` menu (when Essentials is installed). **With Essentials installed, `/zc:harvest` is switched off** (it answers with a pointer): use `/zc:modules Harvest` for the menu and `/zc:modules Harvest <module> on|off` instead.
+`/zc:harvest` opens a menu of categories (More ores, Double drops, Tools, Farming); pick one to get an On and an Off button side by side for each switch, applied as soon as you tap (from the console it lists them); `/zc:harvest <switch> on|off` also works. Saved in the world. The menu also shows up in the Essentials `/zc:modules` menu (when Essentials is installed). **With Essentials installed, `/zc:harvest` is switched off** (it answers with a pointer): use `/zc:modules Harvest` for the menu and `/zc:modules Harvest <module> on|off` instead.
 
 | Menu name | Switch | Default | What it does |
 | --- | --- | --- | --- |
@@ -28,7 +28,7 @@ Worlds from 1.5.0 to 1.7.0 keep their settings (`drops_debris` starts on): the o
 * On or off: add the pack to the world to have hammers; remove it and the hammers and their recipes are gone (a script cannot remove a recipe, so they are a pack of their own). It needs the Harvest resource pack for its textures and names.
 
 ## Anti-Xray (optional resource pack)
-`Harvest-AntiXray` forces stone, deepslate, netherrack, ores, dirt, sand, gravel, logs and other natural blocks to render as solid blocks, so X-ray resource packs cannot see through them. Based on Anti Xray by PPYGaming (stairs, slabs, walls, moss carpet and sulfur spikes are left out because they would render as full blocks).
+`Harvest-AntiXray` forces stone, deepslate, netherrack, ores, dirt, sand, gravel, logs, calcite, packed ice, blue ice, snow and other natural blocks to render as solid blocks, so X-ray resource packs cannot see through them. Based on Anti Xray by PPYGaming (stairs, slabs, walls, moss carpet and sulfur spikes are left out because they would render as full blocks).
 
 It is a resource pack, so the server cannot switch it on or off with a command: add the pack to the world to turn Anti-Xray on, remove it to turn it off. It does not need the other Harvest packs.
 
