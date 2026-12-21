@@ -4,18 +4,18 @@ import { defineModules } from "./modules.js";
 // The Harvest switches. /zc:harvest opens a menu of categories, then one switch each; /zc:harvest <key> on|off also works
 // (/zc:oresmodules, the name from before 1.8.0, still works). Saved in the world property wo:modules.
 const SWITCHES = [
-  { key: "ores_overworld", category: "More ores", name: "2x ores: Overworld", label: "extra coal, iron, copper, gold, redstone, lapis and diamond veins in chunks near players" },
+  { key: "ores_overworld", category: "More ores", name: "2x ores: Overworld", label: "extra coal, iron, copper, gold, redstone, lapis and diamond veins in chunks near players", defaultOff: true },
   { key: "ores_nether", category: "More ores", name: "2x ores: Nether", label: "extra Nether quartz and Nether gold veins in chunks near players", defaultOff: true },
   { key: "debris_nether", category: "More ores", name: "2x ancient debris: Nether", label: "extra ancient debris (one large and one small vein per chunk, like vanilla)", defaultOff: true },
-  { key: "drops_overworld", category: "Double drops", name: "2x ore drops: Overworld", label: "ores broken in the Overworld (and the End) drop twice" },
-  { key: "drops_nether", category: "Double drops", name: "2x ore drops: Nether", label: "ores broken in the Nether drop twice" },
-  { key: "drops_debris", category: "Double drops", name: "2x ore drops: ancient debris", label: "ancient debris drops twice (only debris the world generated: debris a player placed never doubles)" },
-  { key: "autosmelt", category: "Tools", name: "AutoSmelt", label: "smelts ore and sand drops automatically (/zc:as, config item, lore)" },
-  { key: "vein_miner", category: "Tools", name: "Vein Miner", label: "sneak while mining an ore with a pickaxe to mine the whole vein (/zc:vm)" },
-  { key: "tree_capitator", category: "Tools", name: "Tree Capitator", label: "chopping a log of a natural tree with an axe fells the whole tree; sneak to chop one log (/zc:tc)" },
-  { key: "tree_replant", category: "Tools", name: "Tree Capitator replants", label: "after Tree Capitator fells a tree, a sapling (or fungus) of the same kind is planted on the stump; 2x2 trees get four" },
-  { key: "leaf_decay", category: "Farming", name: "Fast leaf decay", label: "after a log is broken, the natural leaves no log holds any more fall within about two seconds" },
-  { key: "replant", category: "Farming", name: "Auto-replant", label: "breaking a fully grown crop plants it again with a seed from the drops; sneak to break it without replanting" },
+  { key: "drops_overworld", category: "Double drops", name: "2x ore drops: Overworld", label: "ores broken in the Overworld (and the End) drop twice", defaultOff: true },
+  { key: "drops_nether", category: "Double drops", name: "2x ore drops: Nether", label: "ores broken in the Nether drop twice", defaultOff: true },
+  { key: "drops_debris", category: "Double drops", name: "2x ore drops: ancient debris", label: "ancient debris drops twice (only debris the world generated: debris a player placed never doubles)", defaultOff: true },
+  { key: "autosmelt", category: "Tools", name: "AutoSmelt", label: "smelts ore and sand drops automatically (/zc:as, config item, lore)", defaultOff: true },
+  { key: "vein_miner", category: "Tools", name: "Vein Miner", label: "sneak while mining an ore with a pickaxe to mine the whole vein (/zc:vm)", defaultOff: true },
+  { key: "tree_capitator", category: "Tools", name: "Tree Capitator", label: "chopping a log of a natural tree with an axe fells the whole tree; sneak to chop one log (/zc:tc)", defaultOff: true },
+  { key: "tree_replant", category: "Tools", name: "Tree Capitator replants", label: "after Tree Capitator fells a tree, a sapling (or fungus) of the same kind is planted on the stump; 2x2 trees get four", defaultOff: true },
+  { key: "leaf_decay", category: "Farming", name: "Fast leaf decay", label: "after a log is broken, the natural leaves no log holds any more fall within about two seconds", defaultOff: true },
+  { key: "replant", category: "Farming", name: "Auto-replant", label: "breaking a fully grown crop plants it again with a seed from the drops; sneak to break it without replanting", defaultOff: true },
 ];
 
 // One-time move from the 1.5.0-1.7.0 settings: the "veins" and "double_drops" switches plus the dimension switches
