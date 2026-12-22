@@ -95,6 +95,15 @@ function loaded(dim, cx, cz) {
   catch { return false; }
 }
 
+// Player builds use the same stone. Above y 55 in the Overworld, stone that touches air stays as it is, so walls, floors
+// and roofs do not get ore in them.
+const BUILD_Y = 55;
+const SIDES = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]];
+function exposed(dim, x, y, z) {
+  for (const [dx, dy, dz] of SIDES) if (dim.getBlock({ x: x + dx, y: y + dy, z: z + dz })?.isAir) return true;
+  return false;
+}
+
 function* topUp(dim, job, cx, cz) {
   const hr = dim.heightRange;
   const d = JOBS[job];
@@ -110,7 +119,7 @@ function* topUp(dim, job, cx, cz) {
           const b = dim.getBlock({ x, y, z });
           const id = b?.typeId;
           const to = id && d.oreFor(ore, id);
-          if (to) b.setType(to);
+          if (to && !(job === "overworld" && y >= BUILD_Y && exposed(dim, x, y, z))) b.setType(to);
         } catch { }
         x = Math.min(cx * 16 + 15, Math.max(cx * 16, x + Math.floor(Math.random() * 3) - 1));
         y = Math.min(hi, Math.max(lo, y + Math.floor(Math.random() * 3) - 1));

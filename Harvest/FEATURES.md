@@ -1,11 +1,11 @@
-# Harvest 1.14.2
+# Harvest 1.14.3
 
 ## Features (switches)
 `/zc:harvest` opens a menu of categories (More ores, Double drops, Tools, Farming); pick one to get an On and an Off button side by side for each switch, applied as soon as you tap (from the console it lists them); `/zc:harvest <switch> on|off` also works. Saved in the world. The menu also shows up in the Essentials `/zc:modules` menu (when Essentials is installed). **With Essentials installed, `/zc:harvest` is switched off** (it answers with a pointer): use `/zc:modules Harvest` for the menu and `/zc:modules Harvest <module> on|off` instead.
 
 | Menu name | Switch | Default | What it does |
 | --- | --- | --- | --- |
-| 2x ores: Overworld | `ores_overworld` | off | Tops up Overworld chunks within 3 chunks of players, once per chunk, with extra veins in natural stone/deepslate: coal 20, iron 14, copper 8, gold 3, redstone 6, lapis 2, diamond 3 per chunk (about double the vanilla amount). Done chunks are saved, so old land gets the same ore |
+| 2x ores: Overworld | `ores_overworld` | off | Tops up Overworld chunks within 3 chunks of players, once per chunk, with extra veins in natural stone/deepslate: coal 20, iron 14, copper 8, gold 3, redstone 6, lapis 2, diamond 3 per chunk (about double the vanilla amount). Done chunks are saved, so old land gets the same ore. From y 55 up, stone that touches air is left alone, so visible walls of stone builds do not get ore |
 | 2x ores: Nether | `ores_nether` | off | The same in the Nether, in netherrack: Nether quartz 16, Nether gold 10 per chunk |
 | 2x ancient debris: Nether | `debris_nether` | off | One large and one small ancient debris vein per Nether chunk, like vanilla, in netherrack, basalt and blackstone |
 | 2x ore drops: Overworld | `drops_overworld` | off | Ores broken by a player in the Overworld (and the End) drop twice (not with Silk Touch, not in creative, never more extra than the ore itself can drop, so stacks thrown next to it are not all doubled) |
@@ -23,6 +23,9 @@ Harvest was called ZephyCube Ores before 1.8.0. The pack ids did not change, so 
 Since 1.14.0 every switch starts off on new worlds, and worlds that have not saved their switches yet also start with all of them off: turn on what you want in `/zc:harvest`.
 
 Worlds from 1.5.0 to 1.7.0 keep their settings: the old `veins` and `double_drops` switches and the dimension switches are moved over once, with the same effect.
+
+## Land claims, border and safezones
+With the ZephyCube build of AdminTools, the extra blocks inside claims you cannot break in stay. Vein Miner, Tree Capitator and hammers also leave the extra blocks beyond the world border (Border 1.7.4 or newer, `build` on) and in no-building safezones (Combatlog 1.8.2 or newer).
 
 ## Hammers (optional pack)
 `Harvest-Hammers` is Simple Hammers by Salas: stone, copper, iron, golden, diamond and netherite hammers (crafted like pickaxes with a full top row) that break the 3x3x1 area around the mined block, facing the player.

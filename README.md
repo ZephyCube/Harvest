@@ -1,6 +1,6 @@
 <p align="center"><img src="logo.png" alt="ZephyCube" width="160"></p>
 
-# Harvest v1.14.2
+# Harvest v1.14.3
 
 Extra ore veins (about double the vanilla amount) in the Overworld and Nether, double ore drops (not with Silk Touch), AutoSmelt, Vein Miner, Tree Capitator, fast leaf decay and auto-replant. No Beta APIs.
 
@@ -13,17 +13,17 @@ Chat messages from this add-on read `[!] Message` (no add-on name in front, sinc
 
 ## Install
 
-Download `Harvest-v1.14.2-BP.mcaddon` (behavior pack) and `Harvest-v1.14.2-RP.mcaddon` (resource pack) from the Releases page and open both. Or install by hand: copy the `Harvest` folder into your world's `behavior_packs` folder and `Harvest-RP` into `resource_packs`, then add each pack's `uuid` and `version` (from its `manifest.json`) to the world's `world_behavior_packs.json` / `world_resource_packs.json`. Optional: `Harvest-v1.14.2-Hammers.mcaddon` (or the `Harvest-Hammers` folder in `behavior_packs`) adds Simple Hammers; remove it to remove the hammers and their recipes. Optional: `Harvest-v1.14.2-AntiXray.mcaddon` (or the `Harvest-AntiXray` folder in `resource_packs`) turns Anti-Xray on; remove it to turn it off. Needs Minecraft 1.26.70 or newer (since 1.12.0), `@minecraft/server` 2.8.0 and `@minecraft/server-ui` 2.4.0.
+Download `Harvest-v1.14.3-BP.mcaddon` (behavior pack) and `Harvest-v1.14.3-RP.mcaddon` (resource pack) from the Releases page and open both. Or install by hand: copy the `Harvest` folder into your world's `behavior_packs` folder and `Harvest-RP` into `resource_packs`, then add each pack's `uuid` and `version` (from its `manifest.json`) to the world's `world_behavior_packs.json` / `world_resource_packs.json`. Optional: `Harvest-v1.14.3-Hammers.mcaddon` (or the `Harvest-Hammers` folder in `behavior_packs`) adds Simple Hammers; remove it to remove the hammers and their recipes. Optional: `Harvest-v1.14.3-AntiXray.mcaddon` (or the `Harvest-AntiXray` folder in `resource_packs`) turns Anti-Xray on; remove it to turn it off. Needs Minecraft 1.26.70 or newer (since 1.12.0), `@minecraft/server` 2.8.0 and `@minecraft/server-ui` 2.4.0.
 
 ## Land claims
-With the ZephyCube build of AdminTools installed, Vein Miner, Tree Capitator and hammers leave the extra blocks inside claims you cannot break in (since 1.14.1). Without it they behave as before.
+With the ZephyCube build of AdminTools installed, Vein Miner, Tree Capitator and hammers leave the extra blocks inside claims you cannot break in (since 1.14.1). Without it they behave as before. Vein Miner, Tree Capitator and hammers also leave the extra blocks beyond the world border (Border 1.7.4 or newer, `build` on) and in no-building safezones (Combatlog 1.8.2 or newer).
 
 ## Features (switches)
 `/zc:harvest` opens a menu of categories (More ores, Double drops, Tools, Farming); pick one to get an On and an Off button side by side for each switch, applied as soon as you tap (from the console it lists them); `/zc:harvest <switch> on|off` also works. Saved in the world. The menu also shows up in the Essentials `/zc:modules` menu (when Essentials is installed). **With Essentials installed, `/zc:harvest` is switched off** (it answers with a pointer): use `/zc:modules Harvest` for the menu and `/zc:modules Harvest <module> on|off` instead.
 
 | Menu name | Switch | Default | What it does |
 | --- | --- | --- | --- |
-| 2x ores: Overworld | `ores_overworld` | off | Tops up Overworld chunks within 3 chunks of players, once per chunk, with extra veins in natural stone/deepslate: coal 20, iron 14, copper 8, gold 3, redstone 6, lapis 2, diamond 3 per chunk (about double the vanilla amount). Done chunks are saved, so old land gets the same ore |
+| 2x ores: Overworld | `ores_overworld` | off | Tops up Overworld chunks within 3 chunks of players, once per chunk, with extra veins in natural stone/deepslate: coal 20, iron 14, copper 8, gold 3, redstone 6, lapis 2, diamond 3 per chunk (about double the vanilla amount). Done chunks are saved, so old land gets the same ore. From y 55 up, stone that touches air is left alone, so visible walls of stone builds do not get ore |
 | 2x ores: Nether | `ores_nether` | off | The same in the Nether, in netherrack: Nether quartz 16, Nether gold 10 per chunk |
 | 2x ancient debris: Nether | `debris_nether` | off | One large and one small ancient debris vein per Nether chunk, like vanilla, in netherrack, basalt and blackstone |
 | 2x ore drops: Overworld | `drops_overworld` | off | Ores broken by a player in the Overworld (and the End) drop twice (not with Silk Touch, not in creative, never more extra than the ore itself can drop, so stacks thrown next to it are not all doubled) |
