@@ -10,7 +10,7 @@
 // Both have a server switch (/zc:harvest) and a per-player toggle (/zc:vm, /zc:tc; on by default).
 // In creative the extra blocks are removed without drops or wear.
 import {
-  world, system, GameMode, ItemComponentTypes, CommandPermissionLevel, CustomCommandStatus, CustomCommandParamType,
+  world, system, GameMode, ItemComponentTypes, ItemStack, CommandPermissionLevel, CustomCommandStatus, CustomCommandParamType,
 } from "@minecraft/server";
 import { on } from "./features.js";
 import { queueLeafCheck } from "./farming.js";
@@ -152,7 +152,8 @@ function mineBlocks(player, dim, loc, kind, tool, blocks) {
       const id = b.typeId;
       if (oreKind(id) !== kind) continue;
       const { x, y, z } = b.location;
-      const silkStack = silk ? b.getItemStack(1) : undefined;
+      // glowing redstone ore gives the normal ore block
+      const silkStack = !silk ? undefined : id.includes(":lit_") ? new ItemStack(id.replace(":lit_", ":"), 1) : b.getItemStack(1);
       dim.runCommand(`fill ${x} ${y} ${z} ${x} ${y} ${z} air destroy`);
       broken.push({ x, y, z, id });
       const center = { x: x + 0.5, y: y + 0.5, z: z + 0.5 };

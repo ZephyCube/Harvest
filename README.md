@@ -1,6 +1,6 @@
 <p align="center"><img src="logo.png" alt="ZephyCube" width="160"></p>
 
-# Harvest v1.14.1
+# Harvest v1.14.2
 
 Extra ore veins (about double the vanilla amount) in the Overworld and Nether, double ore drops (not with Silk Touch), AutoSmelt, Vein Miner, Tree Capitator, fast leaf decay and auto-replant. No Beta APIs.
 
@@ -13,7 +13,7 @@ Chat messages from this add-on read `[!] Message` (no add-on name in front, sinc
 
 ## Install
 
-Download `Harvest-v1.14.1-BP.mcaddon` (behavior pack) and `Harvest-v1.14.1-RP.mcaddon` (resource pack) from the Releases page and open both. Or install by hand: copy the `Harvest` folder into your world's `behavior_packs` folder and `Harvest-RP` into `resource_packs`, then add each pack's `uuid` and `version` (from its `manifest.json`) to the world's `world_behavior_packs.json` / `world_resource_packs.json`. Optional: `Harvest-v1.14.1-Hammers.mcaddon` (or the `Harvest-Hammers` folder in `behavior_packs`) adds Simple Hammers; remove it to remove the hammers and their recipes. Optional: `Harvest-v1.14.1-AntiXray.mcaddon` (or the `Harvest-AntiXray` folder in `resource_packs`) turns Anti-Xray on; remove it to turn it off. Needs Minecraft 1.26.70 or newer (since 1.12.0), `@minecraft/server` 2.8.0 and `@minecraft/server-ui` 2.4.0.
+Download `Harvest-v1.14.2-BP.mcaddon` (behavior pack) and `Harvest-v1.14.2-RP.mcaddon` (resource pack) from the Releases page and open both. Or install by hand: copy the `Harvest` folder into your world's `behavior_packs` folder and `Harvest-RP` into `resource_packs`, then add each pack's `uuid` and `version` (from its `manifest.json`) to the world's `world_behavior_packs.json` / `world_resource_packs.json`. Optional: `Harvest-v1.14.2-Hammers.mcaddon` (or the `Harvest-Hammers` folder in `behavior_packs`) adds Simple Hammers; remove it to remove the hammers and their recipes. Optional: `Harvest-v1.14.2-AntiXray.mcaddon` (or the `Harvest-AntiXray` folder in `resource_packs`) turns Anti-Xray on; remove it to turn it off. Needs Minecraft 1.26.70 or newer (since 1.12.0), `@minecraft/server` 2.8.0 and `@minecraft/server-ui` 2.4.0.
 
 ## Land claims
 With the ZephyCube build of AdminTools installed, Vein Miner, Tree Capitator and hammers leave the extra blocks inside claims you cannot break in (since 1.14.1). Without it they behave as before.
@@ -26,10 +26,10 @@ With the ZephyCube build of AdminTools installed, Vein Miner, Tree Capitator and
 | 2x ores: Overworld | `ores_overworld` | off | Tops up Overworld chunks within 3 chunks of players, once per chunk, with extra veins in natural stone/deepslate: coal 20, iron 14, copper 8, gold 3, redstone 6, lapis 2, diamond 3 per chunk (about double the vanilla amount). Done chunks are saved, so old land gets the same ore |
 | 2x ores: Nether | `ores_nether` | off | The same in the Nether, in netherrack: Nether quartz 16, Nether gold 10 per chunk |
 | 2x ancient debris: Nether | `debris_nether` | off | One large and one small ancient debris vein per Nether chunk, like vanilla, in netherrack, basalt and blackstone |
-| 2x ore drops: Overworld | `drops_overworld` | off | Ores broken by a player in the Overworld (and the End) drop twice (not with Silk Touch, not in creative, max 8 item entities copied per ore) |
+| 2x ore drops: Overworld | `drops_overworld` | off | Ores broken by a player in the Overworld (and the End) drop twice (not with Silk Touch, not in creative, never more extra than the ore itself can drop, so stacks thrown next to it are not all doubled) |
 | 2x ore drops: Nether | `drops_nether` | off | The same in the Nether |
 | 2x ore drops: ancient debris | `drops_debris` | off | Ancient debris broken by a player drops twice (with or without Silk Touch, since debris always drops itself; not in creative). Only debris the world generated counts: debris a player placed is remembered (world properties `wo:pd:*`) and never doubles, so placing and mining it again is not a dupe. A piston moving placed debris keeps it marked. Works with AutoSmelt (both pieces become netherite scrap) and with hammers |
-| AutoSmelt | `autosmelt` | off | Ore, sand, red sand and clay drops are smelted automatically for players who have it on; `/zc:as`, the config item, lore on pickaxes and shovels |
+| AutoSmelt | `autosmelt` | off | Ore, sand, red sand and clay drops are smelted automatically for players who have it on; `/zc:as`, the config item, lore on pickaxes and shovels. Only about as much as the broken blocks can drop is smelted, and stacks already lying there are left alone |
 | Vein Miner | `vein_miner` | off | Sneak while mining an ore with a pickaxe that can harvest it, and the connected ores of the same kind break too (up to 64; stone and deepslate variants count as one kind). Silk Touch, Fortune and Unbreaking work and every block costs durability. The extra ores get 2x drops and AutoSmelt like a normal break. Each player can turn it off for themselves with `/zc:vm` |
 | Tree Capitator | `tree_capitator` | off | Chopping a log with an axe fells the logs of the same kind connected to it, at or above it (up to 192, within 8 blocks sideways). Only natural trees: the logs must touch leaves the world grew, so builds made of logs are safe. Sneak to chop one log only. Every log costs durability. Each player can turn it off for themselves with `/zc:tc` |
 | Tree Capitator replants | `tree_replant` | off | After Tree Capitator fells a tree, a sapling of the same kind (a fungus for crimson and warped stems, a propagule for mangrove) is planted where the chopped log and any felled log beside it at that height stood, if the ground under it can grow one: a 2x2 trunk gets four. Chopping the middle of a trunk plants nothing. The sapling is free |
@@ -45,6 +45,7 @@ Worlds from 1.5.0 to 1.7.0 keep their settings: the old `veins` and `double_drop
 ## Hammers (optional pack)
 `Harvest-Hammers` is Simple Hammers by Salas: stone, copper, iron, golden, diamond and netherite hammers (crafted like pickaxes with a full top row) that break the 3x3x1 area around the mined block, facing the player.
 * Silk Touch, Fortune and Unbreaking work. Works in creative too (no wear, no drops).
+* The extra 8 blocks never include containers (chests, shulker boxes, furnaces, hoppers...), spawners, vaults, reinforced deepslate, budding amethyst, infested or suspicious blocks.
 * All 9 blocks get 2x ore drops and AutoSmelt like a pickaxe break (the hammer pack reports the extra 8 blocks to Harvest with the script event `zc:hammer_mined`). AutoSmelt counts a hammer as a pickaxe.
 * On or off: add the pack to the world to have hammers; remove it and the hammers and their recipes are gone (a script cannot remove a recipe, so they are a pack of their own). It needs the Harvest resource pack for its textures and names.
 
