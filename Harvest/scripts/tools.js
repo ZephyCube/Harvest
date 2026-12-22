@@ -154,14 +154,17 @@ function mineBlocks(player, dim, loc, kind, tool, blocks) {
       const { x, y, z } = b.location;
       // glowing redstone ore gives the normal ore block
       const silkStack = !silk ? undefined : id.includes(":lit_") ? new ItemStack(id.replace(":lit_", ":"), 1) : b.getItemStack(1);
+      const center = { x: x + 0.5, y: y + 0.5, z: z + 0.5 };
+      // items that already lie in this spot are not this ore's drop: never copied or removed
+      const old = new Set(dim.getEntitiesAtBlockLocation(center).map((e) => e.id));
       dim.runCommand(`fill ${x} ${y} ${z} ${x} ${y} ${z} air destroy`);
       broken.push({ x, y, z, id });
-      const center = { x: x + 0.5, y: y + 0.5, z: z + 0.5 };
+      const fresh = dim.getEntitiesAtBlockLocation(center).filter((e) => !old.has(e.id));
       if (silkStack) {
-        for (const e of dim.getEntitiesAtBlockLocation(center)) if (e.typeId === "minecraft:item" || e.typeId === "minecraft:xp_orb") e.remove();
+        for (const e of fresh) if (e.typeId === "minecraft:item" || e.typeId === "minecraft:xp_orb") e.remove();
         dim.spawnItem(silkStack, center);
       } else if (fortune && kind !== "ancient_debris") {
-        for (const e of dim.getEntitiesAtBlockLocation(center)) {
+        for (const e of fresh) {
           if (e.typeId !== "minecraft:item") continue;
           const st = e.getComponent("minecraft:item")?.itemStack;
           for (let n = fortuneDrops(fortune.level); st && n > 0; n--) dim.spawnItem(st, center);

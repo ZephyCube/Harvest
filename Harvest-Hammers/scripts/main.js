@@ -65,8 +65,13 @@ system.beforeEvents.startup.subscribe((init) => {
         const offsets = OFFSETS[lastFace.get(player.id)];
         if (!offsets) return;
         const creative = isCreative(player);
-        if (!creative) item = wear(player, item); // the mined block itself
-        if (!creative && !item) return; // the hammer broke
+        if (!creative) {
+          // wear the hammer that is in the hand now: after a quick slot change, writing the event's copy back would
+          // replace whatever is held now and duplicate the hammer
+          const held = player.getComponent("minecraft:equippable")?.getEquipment("Mainhand");
+          item = held?.typeId === item.typeId ? wear(player, held) : undefined; // the mined block itself
+        }
+        if (!creative && !item) return; // the hammer broke or is no longer held
         const dim = block.dimension, center0 = block.center(), type = ev.itemStack.typeId;
         const fits = (b) => { if (keepBlock(b)) return false; const bt = b.getTags(); return bt.some((t) => include.includes(t)) && !bt.some((t) => exclude.includes(t)); };
         const extra = offsets.map(([x, y, z]) => block.offset({ x, y, z })).filter((b) => b && fits(b));
@@ -97,14 +102,17 @@ function breakExtra(player, dim, center0, type, creative, fits, blocks) {
     const id = b.typeId;
     // glowing redstone ore gives the normal ore block
     const silkStack = !silk ? undefined : id.includes(":lit_") ? new ItemStack(id.replace(":lit_", ":"), 1) : b.getItemStack(1);
+    const center = { x: bx + 0.5, y: by + 0.5, z: bz + 0.5 };
+    // items that already lie in this spot are not this block's drop: never copied or removed
+    const old = new Set(dim.getEntitiesAtBlockLocation(center).map((e) => e.id));
     dim.runCommand(`fill ${bx} ${by} ${bz} ${bx} ${by} ${bz} air destroy`);
     broken.push({ x: bx, y: by, z: bz, id });
-    const center = { x: bx + 0.5, y: by + 0.5, z: bz + 0.5 };
+    const fresh = dim.getEntitiesAtBlockLocation(center).filter((e) => !old.has(e.id));
     if (silkStack) {
-      for (const e of dim.getEntitiesAtBlockLocation(center)) if (e.typeId === "minecraft:item" || e.typeId === "minecraft:xp_orb") e.remove();
+      for (const e of fresh) if (e.typeId === "minecraft:item" || e.typeId === "minecraft:xp_orb") e.remove();
       dim.spawnItem(silkStack, center);
     } else if (fortune && id.includes("_ore")) {
-      for (const e of dim.getEntitiesAtBlockLocation(center)) {
+      for (const e of fresh) {
         if (e.typeId !== "minecraft:item") continue;
         const st = e.getComponent("minecraft:item")?.itemStack;
         for (let n = fortuneDrops(fortune.level); st && n > 0; n--) dim.spawnItem(st, center);
