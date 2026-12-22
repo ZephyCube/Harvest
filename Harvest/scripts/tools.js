@@ -15,6 +15,7 @@ import {
 import { on } from "./features.js";
 import { queueLeafCheck } from "./farming.js";
 import { tagged } from "./style.js";
+import { withAllowed } from "./claims.js";
 
 const VEIN_MAX = 64;   // extra ore blocks per break
 const TREE_MAX = 192;  // extra logs per break
@@ -125,8 +126,14 @@ function veinMine(player, dim, loc, brokenId, tool) {
   const kind = oreKind(brokenId);
   const tier = PICK_TIER[tool.typeId];
   if (!kind || tier === undefined || tier < ORE_TIER[kind]) return;
-  const blocks = collect(dim, loc, VEIN_MAX, (b) => oreKind(b.typeId) === kind,
+  const found = collect(dim, loc, VEIN_MAX, (b) => oreKind(b.typeId) === kind,
     (l) => Math.abs(l.x - loc.x) <= 8 && Math.abs(l.y - loc.y) <= 8 && Math.abs(l.z - loc.z) <= 8);
+  if (!found.length) return;
+  // ore inside a claim the player cannot break in stays
+  withAllowed(player, dim, found, (blocks) => mineBlocks(player, dim, loc, kind, tool, blocks));
+}
+
+function mineBlocks(player, dim, loc, kind, tool, blocks) {
   if (!blocks.length) return;
   if (isCreative(player)) { for (const b of blocks) { try { b.setType("minecraft:air"); } catch { } } return; }
   let item = heldTool(player, tool);
@@ -197,6 +204,11 @@ function fellTree(player, dim, loc, brokenId, tool) {
     (l) => l.y >= loc.y && Math.abs(l.x - loc.x) <= TREE_RADIUS && Math.abs(l.z - loc.z) <= TREE_RADIUS,
     (b) => { if (!natural && naturalLeaves(b)) natural = true; });
   if (!logs.length || !natural) return;
+  // logs inside a claim the player cannot break in stay
+  withAllowed(player, dim, logs, (allowed) => fellLogs(player, dim, loc, brokenId, tool, allowed));
+}
+
+function fellLogs(player, dim, loc, brokenId, tool, logs) {
   // the chopped log and the felled logs beside it at the same height (a 2x2 trunk) get a sapling
   const stump = on("tree_replant") ? [{ ...loc }, ...logs.filter((b) => b.location.y === loc.y).map((b) => ({ ...b.location }))] : [];
   if (isCreative(player)) { for (const b of logs) { try { b.setType("minecraft:air"); } catch { } } if (stump.length) replant(dim, stump, brokenId); return; }
