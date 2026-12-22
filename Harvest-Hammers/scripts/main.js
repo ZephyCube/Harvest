@@ -7,6 +7,7 @@
 // double drops and AutoSmelt too (the middle block gets them the normal way):
 //   { p: player id, d: dimension id, silk, blocks: [{ x, y, z, id }], before: [item entity ids that were already there] }
 import { world, system, ItemComponentTypes, GameMode } from "@minecraft/server";
+import { withAllowed } from "./claims.js";
 
 const NORTH_SOUTH = [[0, -1, 0], [-1, -1, 0], [-1, 0, 0], [-1, 1, 0], [0, 1, 0], [1, 1, 0], [1, 0, 0], [1, -1, 0]];
 const EAST_WEST = [[0, -1, 0], [0, -1, 1], [0, 0, 1], [0, 1, 1], [0, 1, 0], [0, 1, -1], [0, 0, -1], [0, -1, -1]];
@@ -57,43 +58,53 @@ system.beforeEvents.startup.subscribe((init) => {
         const offsets = OFFSETS[lastFace.get(player.id)];
         if (!offsets) return;
         const creative = isCreative(player);
-        const ench = item.getComponent(ItemComponentTypes.Enchantable);
-        const silk = ench?.getEnchantment("silk_touch"), fortune = ench?.getEnchantment("fortune");
         if (!creative) item = wear(player, item); // the mined block itself
-        const dim = block.dimension;
-        const broken = [];
-        // item entities already lying around, so Harvest does not double them
-        let before = [];
-        if (!creative) { try { before = dim.getEntities({ type: "minecraft:item", location: block.center(), maxDistance: 4 }).map((e) => e.id); } catch { } }
-        for (const [x, y, z] of offsets) {
-          if (!creative && !item) break; // the hammer broke
-          const b = block.offset({ x, y, z });
-          if (!b) continue;
-          const bt = b.getTags();
-          if (!bt.some((t) => include.includes(t)) || bt.some((t) => exclude.includes(t))) continue;
-          const { x: bx, y: by, z: bz } = b.location;
-          if (creative) { b.setType("minecraft:air"); continue; }
-          const id = b.typeId;
-          const silkStack = silk && id !== "minecraft:budding_amethyst" ? b.getItemStack(1) : undefined;
-          dim.runCommand(`fill ${bx} ${by} ${bz} ${bx} ${by} ${bz} air destroy`);
-          broken.push({ x: bx, y: by, z: bz, id });
-          const center = { x: bx + 0.5, y: by + 0.5, z: bz + 0.5 };
-          if (silkStack) {
-            for (const e of dim.getEntitiesAtBlockLocation(center)) if (e.typeId === "minecraft:item" || e.typeId === "minecraft:xp_orb") e.remove();
-            dim.spawnItem(silkStack, center);
-          } else if (fortune && id.includes("_ore")) {
-            for (const e of dim.getEntitiesAtBlockLocation(center)) {
-              if (e.typeId !== "minecraft:item") continue;
-              const st = e.getComponent("minecraft:item")?.itemStack;
-              for (let n = fortuneDrops(fortune.level); st && n > 0; n--) dim.spawnItem(st, center);
-            }
-          }
-          item = wear(player, item);
-        }
-        if (broken.length) {
-          try { system.sendScriptEvent("zc:hammer_mined", JSON.stringify({ p: player.id, d: dim.id, silk: !!silk, blocks: broken, before })); } catch { }
-        }
+        if (!creative && !item) return; // the hammer broke
+        const dim = block.dimension, center0 = block.center(), type = ev.itemStack.typeId;
+        const fits = (b) => { const bt = b.getTags(); return bt.some((t) => include.includes(t)) && !bt.some((t) => exclude.includes(t)); };
+        const extra = offsets.map(([x, y, z]) => block.offset({ x, y, z })).filter((b) => b && fits(b));
+        // blocks inside a claim the player cannot break in stay
+        withAllowed(player, dim, extra, (allowed) => {
+          try { breakExtra(player, dim, center0, type, creative, fits, allowed); } catch { }
+        });
       } catch { }
     },
   });
 });
+
+function breakExtra(player, dim, center0, type, creative, fits, blocks) {
+  // the answer about claims can take a few ticks: use the hammer that is in the hand now
+  let item = player.getComponent("minecraft:equippable")?.getEquipment("Mainhand");
+  if (item?.typeId !== type) item = undefined;
+  const ench = item?.getComponent(ItemComponentTypes.Enchantable);
+  const silk = ench?.getEnchantment("silk_touch"), fortune = ench?.getEnchantment("fortune");
+  const broken = [];
+  // item entities already lying around, so Harvest does not double them
+  let before = [];
+  if (!creative) { try { before = dim.getEntities({ type: "minecraft:item", location: center0, maxDistance: 4 }).map((e) => e.id); } catch { } }
+  for (const b of blocks) {
+    if (!creative && !item) break; // the hammer broke
+    if (!fits(b)) continue; // changed meanwhile
+    const { x: bx, y: by, z: bz } = b.location;
+    if (creative) { b.setType("minecraft:air"); continue; }
+    const id = b.typeId;
+    const silkStack = silk && id !== "minecraft:budding_amethyst" ? b.getItemStack(1) : undefined;
+    dim.runCommand(`fill ${bx} ${by} ${bz} ${bx} ${by} ${bz} air destroy`);
+    broken.push({ x: bx, y: by, z: bz, id });
+    const center = { x: bx + 0.5, y: by + 0.5, z: bz + 0.5 };
+    if (silkStack) {
+      for (const e of dim.getEntitiesAtBlockLocation(center)) if (e.typeId === "minecraft:item" || e.typeId === "minecraft:xp_orb") e.remove();
+      dim.spawnItem(silkStack, center);
+    } else if (fortune && id.includes("_ore")) {
+      for (const e of dim.getEntitiesAtBlockLocation(center)) {
+        if (e.typeId !== "minecraft:item") continue;
+        const st = e.getComponent("minecraft:item")?.itemStack;
+        for (let n = fortuneDrops(fortune.level); st && n > 0; n--) dim.spawnItem(st, center);
+      }
+    }
+    item = wear(player, item);
+  }
+  if (broken.length) {
+    try { system.sendScriptEvent("zc:hammer_mined", JSON.stringify({ p: player.id, d: dim.id, silk: !!silk, blocks: broken, before })); } catch { }
+  }
+}
