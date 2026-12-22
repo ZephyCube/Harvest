@@ -16,7 +16,6 @@ const CONFIG = {
   maxQueue: 60,
   // veins per chunk, size (blocks), y range
   doubleDrops: true,        // breaking an ore gives its drops twice (not with Silk Touch, not in creative)
-  maxDoubledPerBreak: 8,    // safety cap: item entities copied per ore broken
   ores: [
     { name: "coal",     veins: 20, size: 12, minY: 0,   maxY: 160 },
     { name: "iron",     veins: 14, size: 9,  minY: -32, maxY: 72  },
@@ -183,6 +182,9 @@ const DROPS = {
   ancient_debris: ["ancient_debris", "netherite_scrap"]
 };
 const DEBRIS = "minecraft:ancient_debris";
+// The most one ore can drop (Fortune III). Never more than this is copied per ore broken, so a stack thrown or pushed onto
+// the spot at the moment of the break is not doubled along with the drop.
+const MAX_DROP = { coal: 4, raw_iron: 4, raw_copper: 20, raw_gold: 4, redstone: 8, lapis_lazuli: 36, diamond: 4, emerald: 4, gold_nugget: 24, quartz: 4, ancient_debris: 1 };
 // Is doubling on for this block in this dimension? Ancient debris has its own switch; other ores use the dimension switches.
 const doubleOn = (typeId, dimId) => (typeId === DEBRIS ? on("drops_debris") : appliesIn("drops", dimId));
 
@@ -280,6 +282,7 @@ world.beforeEvents.playerBreakBlock.subscribe((ev) => {
   } catch { }
 });
 
+// budget: how many items may still be copied for this block. Returns how many were.
 function copyDrops(dim, loc, wanted, snap, budget, radius = COPY_RADIUS) {
   let n = 0;
   for (const e of nearItems(dim, loc, radius)) {
@@ -289,9 +292,11 @@ function copyDrops(dim, loc, wanted, snap, budget, radius = COPY_RADIUS) {
       const st = e.getComponent("minecraft:item")?.itemStack;
       if (!st || !wanted.includes(st.typeId.replace("minecraft:", ""))) continue;
       doubled.set(e.id, system.currentTick);
-      const copy = dim.spawnItem(st.clone(), e.location);
+      const extra = st.clone();
+      extra.amount = Math.min(st.amount, budget - n);
+      const copy = dim.spawnItem(extra, e.location);
       if (copy) doubled.set(copy.id, system.currentTick);
-      n++;
+      n += extra.amount;
     } catch { }
   }
   // forget old entries only (clearing everything could let a copy made a few ticks ago be copied again)
@@ -315,7 +320,7 @@ world.afterEvents.playerBreakBlock.subscribe((ev) => {
     if (!doubleOn(brokenId, dim.id)) return;
     // Silk Touch is skipped for ores (it would double the ore block); debris drops itself with or without it
     if (creative(ev.player) || (brokenId !== DEBRIS && (hasSilk(ev.itemStackBeforeBreak) || hasSilk(ev.itemStackAfterBreak)))) return;
-    let left = CONFIG.maxDoubledPerBreak;
+    let left = MAX_DROP[wanted[0]];
     // drops can appear a tick or two after the break event (and AutoSmelt swaps them later), so look three times
     left -= copyDrops(dim, loc, wanted, snap, left);
     for (const delay of [2, 6]) {
@@ -355,7 +360,7 @@ function extraBlocksMined(m) {
         const loc = { x: b.x, y: b.y, z: b.z };
         if (id === DEBRIS && isPlaced(m.d, loc)) { setPlaced(m.d, loc, false); continue; }
         if (!doubleOn(id, m.d) || (m.silk && id !== DEBRIS)) continue;
-        let left = CONFIG.maxDoubledPerBreak;
+        let left = MAX_DROP[wanted[0]];
         left -= copyDrops(dim, loc, wanted, snap, left, HAMMER_COPY_RADIUS);
         system.runTimeout(() => { if (left > 0) left -= copyDrops(dim, loc, wanted, snap, left, HAMMER_COPY_RADIUS); }, 2);
       }
@@ -363,6 +368,6 @@ function extraBlocksMined(m) {
     // AutoSmelt looks this far around the middle: far enough to reach every block (a vein is bigger than a hammer's 3x3)
     let reach = 0;
     for (const b of m.blocks) reach = Math.max(reach, Math.hypot(b.x - center.x, b.y - center.y, b.z - center.z));
-    smeltAfterHammer(player, dim, center, m.blocks.map((b) => String(b.id)), Math.min(12, Math.max(3, reach + 2)));
+    smeltAfterHammer(player, dim, center, m.blocks.map((b) => String(b.id)), Math.min(12, Math.max(3, reach + 2)), m.before);
   } catch { }
 }

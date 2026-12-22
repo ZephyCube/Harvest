@@ -6,7 +6,7 @@
 // After breaking the 8 extra blocks it sends the script event "zc:hammer_mined" so Harvest gives those blocks
 // double drops and AutoSmelt too (the middle block gets them the normal way):
 //   { p: player id, d: dimension id, silk, blocks: [{ x, y, z, id }], before: [item entity ids that were already there] }
-import { world, system, ItemComponentTypes, GameMode } from "@minecraft/server";
+import { world, system, ItemComponentTypes, ItemStack, GameMode } from "@minecraft/server";
 import { withAllowed } from "./claims.js";
 
 const NORTH_SOUTH = [[0, -1, 0], [-1, -1, 0], [-1, 0, 0], [-1, 1, 0], [0, 1, 0], [1, 1, 0], [1, 0, 0], [1, -1, 0]];
@@ -19,6 +19,13 @@ world.afterEvents.entityHitBlock.subscribe((ev) => {
   try { if (ev.damagingEntity?.typeId === "minecraft:player") lastFace.set(ev.damagingEntity.id, ev.blockFace); } catch { }
 });
 world.afterEvents.playerLeave.subscribe((ev) => lastFace.delete(ev.playerId));
+
+// Never broken as one of the 8 extra blocks: blocks with something inside (furnaces, hoppers, shulker boxes ...; a Silk
+// Touch break by script would delete the contents) and blocks the game never lets a player keep.
+const NEVER = /^minecraft:(mob_spawner|trial_spawner|vault|reinforced_deepslate|budding_amethyst|infested_|suspicious_)/;
+function keepBlock(b) {
+  try { return NEVER.test(b.typeId) || !!b.getComponent("minecraft:inventory"); } catch { return true; }
+}
 
 function isCreative(p) { try { return p.getGameMode() === GameMode.Creative; } catch { return false; } }
 
@@ -61,7 +68,7 @@ system.beforeEvents.startup.subscribe((init) => {
         if (!creative) item = wear(player, item); // the mined block itself
         if (!creative && !item) return; // the hammer broke
         const dim = block.dimension, center0 = block.center(), type = ev.itemStack.typeId;
-        const fits = (b) => { const bt = b.getTags(); return bt.some((t) => include.includes(t)) && !bt.some((t) => exclude.includes(t)); };
+        const fits = (b) => { if (keepBlock(b)) return false; const bt = b.getTags(); return bt.some((t) => include.includes(t)) && !bt.some((t) => exclude.includes(t)); };
         const extra = offsets.map(([x, y, z]) => block.offset({ x, y, z })).filter((b) => b && fits(b));
         // blocks inside a claim the player cannot break in stay
         withAllowed(player, dim, extra, (allowed) => {
@@ -88,7 +95,8 @@ function breakExtra(player, dim, center0, type, creative, fits, blocks) {
     const { x: bx, y: by, z: bz } = b.location;
     if (creative) { b.setType("minecraft:air"); continue; }
     const id = b.typeId;
-    const silkStack = silk && id !== "minecraft:budding_amethyst" ? b.getItemStack(1) : undefined;
+    // glowing redstone ore gives the normal ore block
+    const silkStack = !silk ? undefined : id.includes(":lit_") ? new ItemStack(id.replace(":lit_", ":"), 1) : b.getItemStack(1);
     dim.runCommand(`fill ${bx} ${by} ${bz} ${bx} ${by} ${bz} air destroy`);
     broken.push({ x: bx, y: by, z: bz, id });
     const center = { x: bx + 0.5, y: by + 0.5, z: bz + 0.5 };

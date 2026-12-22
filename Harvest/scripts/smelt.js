@@ -39,10 +39,34 @@ const smeltingBlocks = {
 // "already handled" state, or it would be doubled again (4x drops) or a stack that was lying there would be doubled.
 const smeltListeners = [];
 export function onSmelted(fn) { smeltListeners.push(fn); }
-const delayedSmeltAttempts = 40;
-const delayedSmeltTickStep = 2;
+// What each smeltable block drops, and the most of it one block gives. AutoSmelt only smelts that item, only as much as
+// the broken blocks can give (twice that, for 2x drops), and never items that were lying there before the break: it is
+// not a free furnace for stacks thrown on the ground.
+const DROP_OF = {
+    "minecraft:copper_ore": "minecraft:raw_copper", "minecraft:deepslate_copper_ore": "minecraft:raw_copper",
+    "minecraft:iron_ore": "minecraft:raw_iron", "minecraft:deepslate_iron_ore": "minecraft:raw_iron",
+    "minecraft:gold_ore": "minecraft:raw_gold", "minecraft:deepslate_gold_ore": "minecraft:raw_gold",
+    "minecraft:ancient_debris": "minecraft:ancient_debris",
+    "minecraft:sand": "minecraft:sand", "minecraft:red_sand": "minecraft:red_sand", "minecraft:clay": "minecraft:clay_ball",
+};
+const MAX_DROP = {
+    "minecraft:raw_copper": 20, "minecraft:raw_iron": 4, "minecraft:raw_gold": 4, "minecraft:ancient_debris": 1,
+    "minecraft:sand": 1, "minecraft:red_sand": 1, "minecraft:clay_ball": 4,
+};
+const DROP_RADIUS = 3;           // drops appear at the block
+const delayedSmeltTicks = [2, 6]; // drops that show up after the break event
 
-function smeltNearbyDrops(player, dimension, location, maxDistance) {
+// block ids -> how many of each dropped item may still be smelted
+function budgetFor(blockIds) {
+    const budget = new Map();
+    for (const id of blockIds) {
+        const drop = DROP_OF[id];
+        if (drop) budget.set(drop, (budget.get(drop) ?? 0) + 2 * MAX_DROP[drop]);
+    }
+    return budget;
+}
+
+function smeltNearbyDrops(player, dimension, location, maxDistance, skip, budget) {
     const nearbyItem = dimension.getEntities({
         type: "minecraft:item",
         location,
@@ -57,12 +81,23 @@ function smeltNearbyDrops(player, dimension, location, maxDistance) {
                 continue;
             const typeId = itemComponent.itemStack.typeId;
             const smeltedTypeId = smeltingBlocks[typeId];
-            if (!smeltedTypeId)
+            if (!smeltedTypeId || skip.has(itemEntity.id))
                 continue;
-            const smeltedItem = new ItemStack(smeltedTypeId, itemComponent.itemStack.amount);
+            const amount = itemComponent.itemStack.amount;
+            const n = Math.min(amount, budget.get(typeId) ?? 0);
+            if (n <= 0)
+                continue;
+            budget.set(typeId, budget.get(typeId) - n);
+            const smeltedItem = new ItemStack(smeltedTypeId, n);
             const itemLoc = itemEntity.location;
             const oldId = itemEntity.id;
+            const rest = amount > n ? itemComponent.itemStack.clone() : undefined;
             itemEntity.remove();
+            if (rest) { // a merged stack bigger than the budget: the rest stays as it was
+                rest.amount = amount - n;
+                const left = dimension.spawnItem(rest, itemLoc);
+                if (left) { skip.add(left.id); for (const fn of smeltListeners) { try { fn(oldId, left.id); } catch { } } }
+            }
             const spawned = dimension.spawnItem(smeltedItem, itemLoc);
             if (spawned) for (const fn of smeltListeners) { try { fn(oldId, spawned.id); } catch { } }
             dimension.playSound("fire.fire", itemLoc, { volume: 0.5, pitch: 1.0 });
@@ -73,16 +108,15 @@ function smeltNearbyDrops(player, dimension, location, maxDistance) {
         } catch { }
     }
 }
-function scheduleDelayedSmelt(player, dimension, location, maxDistance) {
-    for (let attempt = 1; attempt <= delayedSmeltAttempts; attempt++) {
+function scheduleDelayedSmelt(player, dimension, location, maxDistance, skip, budget) {
+    for (const delay of delayedSmeltTicks) {
         system.runTimeout(() => {
             try {
-                // isValid is a property in @minecraft/server 2.x (the old check called it as a function and never stopped)
                 if (!player.isValid || !on("autosmelt") || !isSmeltEnabled(player))
                     return;
-                smeltNearbyDrops(player, dimension, location, maxDistance);
+                smeltNearbyDrops(player, dimension, location, maxDistance, skip, budget);
             } catch { }
-        }, attempt * delayedSmeltTickStep);
+        }, delay);
     }
 }
 
@@ -188,6 +222,19 @@ world.afterEvents.playerSpawn.subscribe((event) => {
         player.sendMessage(tagged(givenMessage));
     }
 });
+// item entities lying near a smeltable block just before it breaks ("player:dimension:x,y,z" -> ids)
+const lying = new Map();
+const lyingKey = (player, block) => `${player.id}:${block.dimension.id}:${block.location.x},${block.location.y},${block.location.z}`;
+world.beforeEvents.playerBreakBlock.subscribe((event) => {
+    try {
+        const { player, block } = event;
+        if (!on("autosmelt") || !DROP_OF[block.typeId])
+            return;
+        const ids = new Set(block.dimension.getEntities({ type: "minecraft:item", location: block.location, maxDistance: DROP_RADIUS + 3 }).map((e) => e.id));
+        if (lying.size > 200) lying.clear();
+        lying.set(lyingKey(player, block), ids);
+    } catch { }
+});
 world.afterEvents.playerBreakBlock.subscribe((event) => {
     const { player, block, brokenBlockPermutation } = event;
     if (!on("autosmelt") || !isSmeltEnabled(player))
@@ -237,10 +284,16 @@ world.afterEvents.playerBreakBlock.subscribe((event) => {
     const distance = Math.sqrt(dx * dx + dy * dy + dz * dz);
     if (distance > maxDistance + 1)
         return;
-    smeltNearbyDrops(player, block.dimension, blockPos, maxDistance);
-    if (isOre && player.isSneaking) {
-        scheduleDelayedSmelt(player, block.dimension, { x: blockPos.x, y: blockPos.y, z: blockPos.z }, maxDistance);
-    }
+    const key = lyingKey(player, block);
+    const skip = lying.get(key);
+    lying.delete(key);
+    if (!skip)
+        return;
+    const budget = budgetFor([blockTypeId]);
+    const at = { x: blockPos.x, y: blockPos.y, z: blockPos.z };
+    const radius = Math.min(maxDistance, DROP_RADIUS);
+    smeltNearbyDrops(player, block.dimension, at, radius, skip, budget);
+    scheduleDelayedSmelt(player, block.dimension, at, radius, skip, budget);
 });
 const configComponent = {
     onUse: (event, params) => {
@@ -319,7 +372,8 @@ system.beforeEvents.startup.subscribe((init) => {
 
 // Called by main.js for the 8 extra blocks a hammer (Harvest Hammers pack) breaks and the extra ores Vein Miner breaks:
 // same rules as a pickaxe break. radius: how far around location to look.
-export function smeltAfterHammer(player, dimension, location, blockIds, radius = 3) {
+// before: ids of item entities that were lying there before the extra blocks broke.
+export function smeltAfterHammer(player, dimension, location, blockIds, radius = 3, before = []) {
     if (!on("autosmelt") || !isSmeltEnabled(player))
         return;
     const activationMode = getActivationMode(player);
@@ -331,9 +385,11 @@ export function smeltAfterHammer(player, dimension, location, blockIds, radius =
         return;
     if (!blockIds.some((id) => smeltableOres.includes(id)))
         return;
+    const skip = new Set(Array.isArray(before) ? before : []);
+    const budget = budgetFor(blockIds);
     for (const delay of [1, 3, 8]) {
         system.runTimeout(() => {
-            try { if (player.isValid) smeltNearbyDrops(player, dimension, { x: location.x + 0.5, y: location.y + 0.5, z: location.z + 0.5 }, radius); } catch { }
+            try { if (player.isValid) smeltNearbyDrops(player, dimension, { x: location.x + 0.5, y: location.y + 0.5, z: location.z + 0.5 }, radius, skip, budget); } catch { }
         }, delay);
     }
 }
